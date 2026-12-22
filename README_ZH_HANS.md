@@ -3,10 +3,10 @@
   <h1>AgentPaw</h1>
   <p><strong>把你喜欢的 GIF 变成桌面伙伴，让 AI 编程任务和额度一眼可见。</strong></p>
   <p>Claude Code 要授权时它举手，Codex 额度和 token 用量随时看，<br>到点还提醒你喝口水——Windows 桌宠，任何 GIF 都能当角色。</p>
-  <p>支持 <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong></p>
+  <p>支持 <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong> · <strong>Antigravity</strong></p>
 
   <p>
-    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20Windows%20%E7%89%88-2.2.2-0078D4?style=for-the-badge&logo=windows" alt="下载 Windows 版"></a>
+    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20Windows%20%E7%89%88-2.3.0-0078D4?style=for-the-badge&logo=windows" alt="下载 Windows 版"></a>
   </p>
   <p>
     <a href="README.md">English</a> ·
@@ -35,7 +35,7 @@
 
 ## 为什么用 AgentPaw
 
-- **不用再盯着终端。** AI 干活时它也在忙，需要你时举手，一轮结束时提醒。四个工具的多个会话汇聚在同一处。
+- **不用再盯着终端。** AI 干活时它也在忙，需要你时举手，一轮结束时提醒。五个工具的多个会话汇聚在同一处。
 - **不切窗口就能授权。** 直接在桌宠上允许或拒绝 Claude Code 的请求；方案以 Markdown 排版显示，看完再批准或附意见退回。
 - **额度用完前就知道。** Codex 5h / 7d 剩余额度、重置时间和用完预测，不用打开 Codex；所有工具的 token、缓存与费用统计都在一起。
 - **做成你自己的伙伴。** 内置四个角色，也可以用任何 GIF 创建新角色；工作、思考、等待、完成、出错、睡觉等每个状态都能配自己的动画。
@@ -97,7 +97,7 @@ GIF 会统一适配为 120 × 120 画布：透明背景原样保留，能安全�
 - **快速视图**：需要你的事项（可就地允许）、进行中的任务（模型、耗时、上下文占比）、最近会话与近 7 天记录；完成的任务在你打开前一直标在胶囊上；可就地关注、改名或静音项目。
 - **Claude Code 订阅额度（可选）**：在设置“连接”中开启后，详情面板、快速视图和托盘菜单显示 Pro / Max 的 5h / 7d 额度。数据来自 Claude Code 官方的状态栏接口，因此只在终端运行 `claude` 时更新；Claude 桌面应用与 IDE 插件可能不运行状态栏，此时不会显示额度。你原有的状态栏照常显示。
 - **托盘查额度**：右键托盘图标即可看脱敏账户、5h / 7d 剩余量、刷新点和更新时间；缺失窗口显示 `--`。
-- **接入自检**：在设置中核对四个 Agent 的接入状态，一键修复或卸载。
+- **接入自检**：在设置中核对五个 Agent 的接入状态，一键修复或卸载。
 - **隐私模式**：右键菜单一键开启，隐藏敏感明细，保留必要状态。
 - **休息提醒**：喝水、伸展、远眺各自设间隔与稍后提醒，可今天跳过；可看今日使用时长、完成与跳过次数。
 - **不打扰**：全屏时自动藏起，可安静 15 / 30 / 60 分钟或自定义时长；精简胶囊模式、贴边、可选全局快捷键（默认停用）、开机启动。
@@ -112,6 +112,7 @@ GIF 会统一适配为 120 × 120 画布：透明背景原样保留，能安全�
 | Claude Code | `hook/agentpaw-hook.js` 生命周期 hook、transcript、进程信息 | 合并安装/卸载 AgentPaw hook，不覆盖已有 hook | 支持 |
 | WorkBuddy | hook、transcript 与用量字段 | 仅在检测到 WorkBuddy 后合并安装 hook | 只读提醒 |
 | opencode | 官方插件机制、事件与用量文件 | 安装/卸载一个独立插件文件 | 只读提醒 |
+| Antigravity | 生命周期 hook（`hooks.json`）、transcript 与进程信息 | 仅在检测到 Antigravity 后在 `~/.gemini/config/hooks.json` 合并管理 `"agentpaw"` 键 | 只读提醒 |
 
 首次启动只接入当前 Windows 用户已经在用的工具，不会为未检测到的 Agent 创建配置目录。
 
@@ -132,6 +133,7 @@ Claude hook ─────┐
 Codex rollout ───┼──> local server / watcher ──> adapter / core ──> 桌宠 + 详情面板
 WorkBuddy ───────┤
 opencode 插件 ───┤
+Antigravity hook ─┤
 Codex App Server ───────> 托盘右键菜单（5h / 7d）+ 临界额度气泡
 ```
 

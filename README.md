@@ -3,10 +3,10 @@
   <h1>AgentPaw</h1>
   <p><strong>A desktop pet that keeps an eye on your AI coding agents.</strong></p>
   <p>It raises a paw when Claude Code needs approval, shows your Codex quota and token usage at a glance,<br>and reminds you to drink water — on Windows, with any GIF as your pet.</p>
-  <p>Works with <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong></p>
+  <p>Works with <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong> · <strong>Antigravity</strong></p>
 
   <p>
-    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-2.2.2-0078D4?style=for-the-badge&logo=windows" alt="Download for Windows"></a>
+    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-2.3.0-0078D4?style=for-the-badge&logo=windows" alt="Download for Windows"></a>
   </p>
   <p>
     <a href="README.md">English</a> ·
@@ -35,7 +35,7 @@
 
 ## Why AgentPaw
 
-- **Stop checking the terminal.** The pet works while your agent works, raises a paw when it needs you, and celebrates when a turn is done. Several sessions across four tools show up in one place.
+- **Stop checking the terminal.** The pet works while your agent works, raises a paw when it needs you, and celebrates when a turn is done. Several sessions across five tools show up in one place.
 - **Approve without switching windows.** Allow or deny Claude Code requests right on the pet, and review plans as formatted Markdown before approving them.
 - **Know your quota before it runs out.** Codex 5h / 7d quota, reset times and a run-out forecast — no need to open Codex. Token, cache and cost statistics cover every tool.
 - **Make it yours.** Four built-in characters, or turn any GIF into a pet. Every state — working, thinking, waiting, done, error, sleeping — can use its own animations.
@@ -97,7 +97,7 @@ The details panel brings tokens, cache hit rate, context windows, models and ref
 - **Quick view** — what needs you (approve on the spot), what is running with model, elapsed time and context use, recent sessions and the last 7 days. Finished tasks stay marked on the capsule until you open them. Follow, rename or mute a project in place.
 - **Claude Code plan usage (optional)** — turn it on under Settings → Connections to see your 5h / 7d Pro or Max usage in the details panel, quick view and tray menu. It uses Claude Code's documented status line data, so it updates only when you run `claude` in a terminal; the Claude desktop app and IDE extensions may not run the status line, and then no usage appears. An existing status line keeps working.
 - **Codex quota in the tray** — right-click the tray icon for the masked current account, 5h / 7d remaining quota, reset times and last update. Missing windows show `--`.
-- **Integration health** — verify all four agents, then repair or remove AgentPaw-managed integrations from Settings.
+- **Integration health** — verify all five agents, then repair or remove AgentPaw-managed integrations from Settings.
 - **Privacy mode** — one click in the right-click menu hides sensitive details while keeping essential state visible.
 - **Breaks** — water, stretch and eye-rest reminders with their own intervals and snooze; skip for today; see today's usage, completed and skipped breaks.
 - **Stays out of the way** — hides during fullscreen apps, quiet for 15 / 30 / 60 minutes or a custom duration, compact capsule mode, edge snapping, optional global shortcuts (off by default), auto-start.
@@ -112,6 +112,7 @@ The details panel brings tokens, cache hit rate, context windows, models and ref
 | Claude Code | Lifecycle hooks, transcript, and process data | Merge-safe AgentPaw hook install/uninstall | Supported |
 | WorkBuddy | Hooks, transcripts, and usage fields | Installs a merge-safe hook only when WorkBuddy is detected | Read-only alerts |
 | opencode | Official plugin mechanism, events, and usage file | Installs/removes one standalone plugin file | Read-only alerts |
+| Antigravity | Lifecycle hooks (`hooks.json`), transcripts, and process data | Merge-safe `"agentpaw"` hook entry in `~/.gemini/config/hooks.json` only when Antigravity is detected | Read-only alerts |
 
 On first launch AgentPaw only connects to tools the current Windows account already uses, and never creates configuration folders for agents it does not detect.
 
@@ -132,6 +133,7 @@ Claude hooks ─────┐
 Codex rollouts ───┼──> local server / watchers ──> adapter / core ──> pet + details panel
 WorkBuddy ────────┤                                      └────────> unified usage ledger
 opencode plugin ──┤
+Antigravity hooks ┤
 Codex App Server ─────> tray context menu (5h / 7d) + low-quota bubble
 ```
 

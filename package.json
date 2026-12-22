@@ -1,7 +1,7 @@
 {
   "name": "agentpaw",
-  "version": "2.2.2",
-  "description": "AgentPaw — A Windows desktop companion for Codex, Claude Code, WorkBuddy and opencode, with task notifications, custom GIF characters, usage analytics and break reminders.",
+  "version": "2.3.0",
+  "description": "AgentPaw — A Windows desktop companion for Codex, Claude Code, WorkBuddy, opencode and Antigravity, with task notifications, custom GIF characters, usage analytics and break reminders.",
   "keywords": [
     "codex",
     "codex-desktop-pet",
@@ -15,6 +15,7 @@
     "claude-code",
     "workbuddy",
     "opencode",
+    "antigravity",
     "agentpaw",
     "ai-desktop-pet",
     "desktop-companion",

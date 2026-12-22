@@ -3,10 +3,10 @@
   <h1>AgentPaw</h1>
   <p><strong>Un compagnon de bureau qui garde un œil sur vos agents de code IA.</strong></p>
   <p>Il lève la patte quand Claude Code attend une autorisation, affiche vos quotas Codex et votre consommation de tokens,<br>et vous rappelle de boire un verre d'eau — sous Windows, avec n'importe quel GIF comme compagnon.</p>
-  <p>Compatible avec <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong></p>
+  <p>Compatible avec <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong> · <strong>Antigravity</strong></p>
 
   <p>
-    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20Windows-2.2.2-0078D4?style=for-the-badge&logo=windows" alt="Télécharger pour Windows"></a>
+    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20Windows-2.3.0-0078D4?style=for-the-badge&logo=windows" alt="Télécharger pour Windows"></a>
   </p>
   <p>
     <a href="README.md">English</a> ·
@@ -36,7 +36,7 @@
 
 ## Pourquoi AgentPaw
 
-- **Plus besoin de surveiller le terminal.** Le compagnon travaille quand votre agent travaille, lève la patte quand il a besoin de vous et vous prévient quand un tour est terminé. Les sessions de quatre outils sont réunies au même endroit.
+- **Plus besoin de surveiller le terminal.** Le compagnon travaille quand votre agent travaille, lève la patte quand il a besoin de vous et vous prévient quand un tour est terminé. Les sessions de cinq outils sont réunies au même endroit.
 - **Autoriser sans changer de fenêtre.** Autorisez ou refusez les demandes de Claude Code directement sur le compagnon ; les plans s'affichent en Markdown avant approbation.
 - **Voir venir la fin du quota.** Quotas Codex 5h / 7j, heures de réinitialisation et prévision d'épuisement, sans ouvrir Codex ; statistiques de tokens, de cache et de coûts pour tous les outils.
 - **Un compagnon à votre image.** Quatre personnages intégrés, ou n'importe quel GIF transformé en compagnon ; chaque état peut avoir ses propres animations.

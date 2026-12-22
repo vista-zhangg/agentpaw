@@ -3,10 +3,10 @@
   <h1>AgentPaw</h1>
   <p><strong>把你喜歡的 GIF 變成桌面夥伴，讓 AI 程式開發任務和額度一眼可見。</strong></p>
   <p>Claude Code 需要授權時它舉手，Codex 額度與 Token 用量隨時看，<br>時間到了還提醒你喝口水——Windows 桌寵，任何 GIF 都能當角色。</p>
-  <p>支援 <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong></p>
+  <p>支援 <strong>Codex</strong> · <strong>Claude Code</strong> · <strong>WorkBuddy</strong> · <strong>opencode</strong> · <strong>Antigravity</strong></p>
 
   <p>
-    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BC%89%20Windows%20%E7%89%88-2.2.2-0078D4?style=for-the-badge&logo=windows" alt="下載 Windows 版"></a>
+    <a href="https://github.com/vista-zhangg/agentpaw/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BC%89%20Windows%20%E7%89%88-2.3.0-0078D4?style=for-the-badge&logo=windows" alt="下載 Windows 版"></a>
   </p>
   <p>
     <a href="README.md">English</a> ·
@@ -36,7 +36,7 @@
 
 ## 為什麼用 AgentPaw
 
-- **不用再盯著終端機。** AI 工作時它也在忙，需要你時舉手，一輪結束時提醒。四種工具的多個工作階段彙整在同一處。
+- **不用再盯著終端機。** AI 工作時它也在忙，需要你時舉手，一輪結束時提醒。五種工具的多個工作階段彙整在同一處。
 - **不切視窗就能授權。** 直接在桌寵上允許或拒絕 Claude Code 的請求；方案以 Markdown 排版顯示，看完再批准或附意見退回。
 - **額度用完前就知道。** Codex 5h / 7d 剩餘額度、重設時間與用完預測，不必開啟 Codex；所有工具的 Token、快取與費用統計都在一起。
 - **做成你自己的夥伴。** 內建四個角色，也能用任何 GIF 建立新角色；每個狀態都能配自己的動畫。
