@@ -68,6 +68,8 @@ const compactStats = { ...stats, sessions: [{ state: 'working', agent: 'codex', 
 w.handlers.stats(compactStats);
 assert.strictEqual(w.elements('stage').classList.contains('cat-hidden'), true);
 assert.strictEqual(w.elements('cat').getAttribute('aria-hidden'), 'true');
+assert.strictEqual(w.elements('cat-img').hidden, true, 'hiding the companion suspends GIF rendering');
+assert.strictEqual(w.elements('cat-img').src || '', '', 'hiding the companion clears cat-img src to stop GIF decoding');
 assert.strictEqual(w.elements('chip-context').textContent.startsWith('干活中'), true,
   'the working state stays inside the capsule');
 assert.strictEqual(w.elements('chip').dataset.context, 'active-working', 'the status dot colour follows the state');
@@ -87,6 +89,8 @@ assert.strictEqual(w.elements('prop').style.left, '65px',
   'the live tool icon must follow the first dot when parallel sessions change');
 w.handlers.stats({ ...stats, chipDisplay: { showCat: true, showStatus: true, showQuota: true, showTokens: false, showCost: false } });
 assert.strictEqual(w.elements('stage').classList.contains('cat-hidden'), false);
+assert.strictEqual(w.elements('cat-img').hidden, false, 'restoring the companion resumes GIF rendering');
+assert(Boolean(w.elements('cat-img').src), 'restoring the companion repopulates cat-img src');
 w.handlers.stats({ ...stats, chipDisplay: { showStatus: false, showQuota: true, showTokens: false, showCost: false } });
 assert.strictEqual(w.elements('chip-context').hidden, true);
 assert.strictEqual(w.elements('chip-quota').hidden, false);

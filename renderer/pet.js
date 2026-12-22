@@ -6,6 +6,7 @@ const AGENT = new URLSearchParams(location.search).get('agent') || 'all';
 
 const stage = document.getElementById('stage');
 const cat = document.getElementById('cat');
+let catVisible = true;
 
 // Each character falls back to its own immutable idle pose.
 const catImg = document.getElementById('cat-img');
@@ -33,7 +34,7 @@ function stateAssetUrls(stateName) {
 
 function applyPetAssetCatalog(next) {
   petAssetCatalog = PET_ASSET_REGISTRY.normalizeCatalog(next);
-  catImg.hidden = false;
+  if (catImg) catImg.hidden = !catVisible;
   catImg.alt = petAssetCatalog.character.name;
   cat.setAttribute('aria-label', window.AgentPawI18n.text("{0}：打开当前状态；右键打开菜单", [petAssetCatalog.character.name]));
   poolCycles.clear();
@@ -330,8 +331,19 @@ function xiabanMaybeShow(s) {
   return true;
 }
 
+function suspendCatVisual() {
+  stopPoolRot();
+  ambientStop();
+  if (catImg) {
+    catImg.hidden = true;
+    catImg.removeAttribute('src');
+    catImg.src = '';
+  }
+}
+
 function updateCat(s) {
   if (!catImg) return;
+  if (!catVisible) { suspendCatVisual(); return; }
   if (xiabanMaybeShow(s)) {
     ambientStop();
     stopPoolRot();
@@ -1383,7 +1395,7 @@ const PURR_DAY_STORAGE_KEY = 'agentpaw.purr-payday-day';
 // 让鼠标可以从胶囊移动到卡片；卡片打开期间每 30 秒刷新一次倒计时文案。
 const QUOTA_POPOVER_LEAVE_MS = 900;
 const QUOTA_POPOVER_REFRESH_MS = 30 * 1000;
-let catVisible = true;
+// 隐藏伙伴后只保留状态点与胶囊。
 let purrPaydayUntil = 0;
 let purrPaydaySummary = null;
 let purrPaydayTimer = null;
@@ -2070,9 +2082,12 @@ function renderContextCapsule(s) {
   if (!chip || !chipContext || !s || !petInsights || typeof petInsights.context !== 'function') return;
   const display = s.chipDisplay || { showCat: true, showStatus: true, showQuota: true, showTokens: false, showCost: true };
   const showCat = display.showCat !== false;
+  const catVisibilityChanged = catVisible !== showCat;
   catVisible = showCat;
   stage.classList.toggle('cat-hidden', !showCat);
   cat.setAttribute('aria-hidden', String(!showCat));
+  if (!showCat) suspendCatVisual();
+  else if (catVisibilityChanged) updateCat(state);
   const showStatus = display.showStatus !== false;
   const showQuota = display.showQuota !== false;
   const showTokens = display.showTokens === true;

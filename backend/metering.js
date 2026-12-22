@@ -21,7 +21,7 @@ const fsp = fs.promises;
 const os = require('os');
 const path = require('path');
 const { STATE_DIR } = require('./paths');
-const { SAVE_DELAY_MS, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
+const { SAVE_DELAY_MS, createAdaptiveTimer, writeJsonAtomicAsync, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
 const { createMeterQueue } = require('./meter-queue');
 
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects');
@@ -277,10 +277,18 @@ function createMetering(options = {}) {
     pruneDaily();
   }
 
+  function saveAsync() {
+    dirty = false;
+    return writeJsonAtomicAsync(stateDir, statePath, 'usage', state).catch(() => {
+      dirty = true;
+      scanChanged = true;
+    });
+  }
+
   function scheduleSave() {
     dirty = true;
     if (saveTimer) return;
-    saveTimer = setTimeout(() => { saveTimer = null; if (dirty) saveNow(); }, saveDelayMs);
+    saveTimer = setTimeout(() => { saveTimer = null; if (dirty) saveAsync(); }, saveDelayMs);
     if (saveTimer.unref) saveTimer.unref();
   }
 
@@ -676,11 +684,10 @@ function createMetering(options = {}) {
   function start(intervalMs = 30000) {
     load();
     scan();
-    timer = setInterval(scan, intervalMs);
-    if (timer.unref) timer.unref();
+    timer = createAdaptiveTimer(scan, { intervalMs, hasSource: () => fs.existsSync(projectsDir) });
   }
   function stop() {
-    if (timer) { clearInterval(timer); timer = null; }
+    if (timer) { timer.stop(); timer = null; }
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     saveNow(); // always flush the latest aggregates on quit
   }

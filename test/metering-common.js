@@ -1,7 +1,13 @@
 'use strict';
 
 const assert = require('assert');
-const { num, dayKey, parseTimestamp, mergeUsageMax, mergeLifetime, hourlyHistory } = require('../backend/metering-common');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const {
+  num, dayKey, parseTimestamp, mergeUsageMax, mergeLifetime, hourlyHistory,
+  createAdaptiveTimer, writeJsonAtomicAsync,
+} = require('../backend/metering-common');
 
 assert.strictEqual(num(12), 12);
 assert.strictEqual(num('3.5'), 3.5);
@@ -29,4 +35,30 @@ assert.strictEqual(hourly['2026-10-01'].cost[1], 0.25);
 hourly['2026-10-02'].tokens[0] = 99;
 assert.strictEqual(tokensByDay['2026-10-02'][0], 1, 'hourly history is detached from ledger state');
 
-console.log('metering common checks passed');
+(async () => {
+  let missingTicks = 0;
+  const backedOff = createAdaptiveTimer(() => { missingTicks++; }, {
+    intervalMs: 20, missingBackoffMs: 180, hasSource: () => false,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 90));
+  backedOff.stop();
+  assert.strictEqual(missingTicks, 0, 'missing source backs off instead of firing at normal cadence');
+
+  let presentTicks = 0;
+  const active = createAdaptiveTimer(() => { presentTicks++; }, {
+    intervalMs: 25, missingBackoffMs: 200, hasSource: () => true,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 90));
+  active.stop();
+  assert(presentTicks >= 2, 'present source runs on the normal interval');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentpaw-mc-'));
+  try {
+    const target = path.join(tmpDir, 'ledger.json');
+    await writeJsonAtomicAsync(tmpDir, target, 'ledger', { ok: true, count: 42 });
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(target, 'utf8')), { ok: true, count: 42 });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  console.log('metering common checks passed');
+})().catch((error) => { console.error(error); process.exit(1); });

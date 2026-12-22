@@ -1,11 +1,15 @@
 'use strict';
 
+const fsp = require('fs').promises;
+const path = require('path');
+
 // Pure primitives shared by every provider ledger. Provider-specific usage
 // shapes, pricing policies, parsers and persistence stay in their own modules.
 // Ledgers are whole-file JSON snapshots, read only at startup: live numbers come
 // from memory. Each snapshot holds its source cursors, so usage since the last
 // save is replayed from the source after a crash, never lost or counted twice.
 const SAVE_DELAY_MS = 5 * 60 * 1000;
+const MISSING_SOURCE_BACKOFF_MS = 5 * 60 * 1000;
 
 function num(value) {
   const parsed = Number(value);
@@ -104,8 +108,49 @@ function hourlyHistory(tokensByDay = {}, costByDay = {}) {
   }]));
 }
 
+// Back off background scans to 5 minutes when a tool's transcript root does
+// not exist on this machine; resume the normal cadence as soon as it appears.
+function createAdaptiveTimer(fn, { intervalMs = 30000, missingBackoffMs = MISSING_SOURCE_BACKOFF_MS, hasSource } = {}) {
+  let timer = null;
+  let stopped = false;
+  function schedule() {
+    if (stopped) return;
+    let present = true;
+    if (typeof hasSource === 'function') {
+      try { present = !!hasSource(); } catch { present = false; }
+    }
+    const delay = present ? intervalMs : Math.max(intervalMs, missingBackoffMs);
+    timer = setTimeout(() => {
+      timer = null;
+      if (stopped) return;
+      Promise.resolve().then(() => fn()).catch(() => {}).finally(schedule);
+    }, delay);
+    if (timer.unref) timer.unref();
+  }
+  schedule();
+  return {
+    stop() {
+      stopped = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+    },
+  };
+}
+
+// Asynchronous atomic JSON write for background periodic flushes so multi-MB
+// ledgers do not block the Electron main thread.
+async function writeJsonAtomicAsync(stateDir, statePath, prefix, data) {
+  await fsp.mkdir(stateDir, { recursive: true });
+  const tmp = path.join(stateDir, `.${prefix}.${process.pid}.${Date.now()}.tmp`);
+  await fsp.writeFile(tmp, JSON.stringify(data), { encoding: 'utf8', mode: 0o600 });
+  await fsp.rename(tmp, statePath);
+  try { await fsp.chmod(statePath, 0o600); } catch {}
+}
+
 module.exports = {
   SAVE_DELAY_MS,
+  MISSING_SOURCE_BACKOFF_MS,
+  createAdaptiveTimer,
+  writeJsonAtomicAsync,
   num,
   dayKey,
   modelHistory,
