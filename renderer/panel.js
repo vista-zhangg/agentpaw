@@ -3,11 +3,25 @@ const $ = id => document.getElementById(id);
 const t = (key, vars) => window.AgentPawI18n.t(key, vars);
 const backgroundStatus = session => window.AgentPawI18n.backgroundStatus(session);
 let lastStats = null;
+let lastUsageSig = '';
+
+function usageSignature(usage) {
+  if (!usage) return '';
+  try {
+    return JSON.stringify(usage);
+  } catch {
+    return String(Date.now());
+  }
+}
 
 function render(s) {
   if (!s) return;
   lastStats = s;
-  renderUsage(s);
+  const nextUsageSig = usageSignature(s.usage);
+  if (nextUsageSig !== lastUsageSig || !lastUsageSig) {
+    lastUsageSig = nextUsageSig;
+    renderUsage(s);
+  }
   renderLive(s);
   if (!hasAutoFitted) fitOnce();
 }
@@ -268,4 +282,4 @@ document.addEventListener('keydown', (e) => {
   setTimeout(fitOnce, 300);
 })();
 
-window.addEventListener('agentpaw:language', () => { applyStaticI18n(); if (lastStats) render(lastStats); if (lastPrice) renderPrice(lastPrice); });
+window.addEventListener('agentpaw:language', () => { applyStaticI18n(); lastUsageSig = ''; if (lastStats) render(lastStats); if (lastPrice) renderPrice(lastPrice); });

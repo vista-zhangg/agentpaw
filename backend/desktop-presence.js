@@ -2,6 +2,7 @@
 
 const path = require('path');
 const { spawn } = require('child_process');
+const { resolveWinHelperPath } = require('./win-helper');
 
 // Design reference: moujunjie/Codex-Desktop-PET/electron/fullscreen-watcher.js
 // https://github.com/moujunjie/Codex-Desktop-PET
@@ -123,6 +124,7 @@ function createDesktopPresenceMonitor({
   spawnProcess = spawn,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
+  helperPath = undefined,
   powershellPath = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
 } = {}) {
   const interval = safeInterval(intervalMs);
@@ -166,12 +168,19 @@ function createDesktopPresenceMonitor({
 
   function launch() {
     if (!running || child || platform !== 'win32') return;
+    const nativeHelper = resolveWinHelperPath({ helperPath });
+    const parsedPid = Number(ownProcessId);
+    const ownPid = Number.isSafeInteger(parsedPid) && parsedPid > 0 ? parsedPid : 0;
     let helper;
     try {
-      helper = spawnProcess(powershellPath, [
-        '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
-        '-EncodedCommand', Buffer.from(buildWatcherScript(interval, ownProcessId), 'utf16le').toString('base64'),
-      ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      helper = nativeHelper
+        ? spawnProcess(nativeHelper, ['presence', String(ownPid), String(interval)], {
+          windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        : spawnProcess(powershellPath, [
+          '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
+          '-EncodedCommand', Buffer.from(buildWatcherScript(interval, ownProcessId), 'utf16le').toString('base64'),
+        ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch {
       emit(false);
       retry();

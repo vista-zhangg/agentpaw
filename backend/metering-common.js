@@ -1,6 +1,7 @@
 'use strict';
 
-const fsp = require('fs').promises;
+const fs = require('fs');
+const fsp = fs.promises;
 const path = require('path');
 
 // Pure primitives shared by every provider ledger. Provider-specific usage
@@ -146,11 +147,29 @@ async function writeJsonAtomicAsync(stateDir, statePath, prefix, data) {
   try { await fsp.chmod(statePath, 0o600); } catch {}
 }
 
+// Stat-validated JSON cache for frequently queried metadata files (e.g.
+// pricing-cache.json) so callers do not re-parse hundreds of KB on every tick.
+const jsonFileCache = new Map();
+function readJsonCached(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    const hit = jsonFileCache.get(filePath);
+    if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) return hit.value;
+    const value = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    jsonFileCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, value });
+    return value;
+  } catch {
+    jsonFileCache.delete(filePath);
+    return null;
+  }
+}
+
 module.exports = {
   SAVE_DELAY_MS,
   MISSING_SOURCE_BACKOFF_MS,
   createAdaptiveTimer,
   writeJsonAtomicAsync,
+  readJsonCached,
   num,
   dayKey,
   modelHistory,

@@ -19,7 +19,7 @@ const os = require('os');
 const path = require('path');
 const { createHash } = require('crypto');
 const { STATE_DIR } = require('./paths');
-const { SAVE_DELAY_MS, createAdaptiveTimer, writeJsonAtomicAsync, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
+const { SAVE_DELAY_MS, createAdaptiveTimer, writeJsonAtomicAsync, readJsonCached, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
 const { createMeterQueue } = require('./meter-queue');
 
 const SESSIONS_DIR = path.join(os.homedir(), '.codex', 'sessions');
@@ -298,6 +298,7 @@ function createCodexMetering(options = {}) {
     byModelByDay: {},
     lifetime: emptyDay(),
     records: {},
+    prunedThrough: 0,
     coveredSessions: {},
     historyBase: null,
     diagnostics: { lastScanTs: 0, scannedFiles: 0, events: 0, resets: 0 },
@@ -354,6 +355,7 @@ function createCodexMetering(options = {}) {
       state.byModelByDay = raw.byModelByDay && typeof raw.byModelByDay === 'object' ? raw.byModelByDay : {};
       state.lifetime = raw.lifetime && typeof raw.lifetime === 'object' ? { ...emptyDay(), ...raw.lifetime } : emptyDay();
       state.records = raw.records || {};
+      state.prunedThrough = num(raw.prunedThrough);
       state.coveredSessions = raw.coveredSessions || {};
       state.historyBase = raw.historyBase || null;
       state.diagnostics = raw.diagnostics && typeof raw.diagnostics === 'object'
@@ -392,15 +394,26 @@ function createCodexMetering(options = {}) {
   }
 
   function pruneDaily() {
-    const cutoff = dayKey(Date.now() - BACKFILL_MS);
+    const now = Date.now();
+    const cutoffMs = now - BACKFILL_MS;
+    const cutoff = dayKey(cutoffMs);
     for (const key of ['daily', 'hourlyByDay', 'hourlyCostByDay', 'byModelByDay']) {
       for (const day of Object.keys(state[key])) if (day < cutoff) delete state[key][day];
     }
-    // Keep numeric receipts and session watermarks even after calendar views
-    // expire: an archived/moved rollout must never become new lifetime usage.
+    // Bound retained per-event receipts to the 95-day calendar window while
+    // advancing prunedThrough so an archived/moved rollout older than 95 days
+    // can never be re-counted into lifetime usage.
+    for (const [id, row] of Object.entries(state.records)) {
+      const rowTs = num(row && row.ts);
+      if (rowTs > 0 && rowTs < cutoffMs) {
+        if (rowTs > num(state.prunedThrough)) state.prunedThrough = rowTs;
+        delete state.records[id];
+        scanChanged = true;
+      }
+    }
     for (const file of Object.values(state.files)) {
       if (Array.isArray(file.quotaEvents)) {
-        file.quotaEvents = file.quotaEvents.filter(row => row.at >= Date.now() - QUOTA_HISTORY_MS);
+        file.quotaEvents = file.quotaEvents.filter(row => row.at >= now - QUOTA_HISTORY_MS);
       }
     }
   }
@@ -445,6 +458,8 @@ function createCodexMetering(options = {}) {
   }
 
   function record(sessionId, ts, model, cumulative, delta) {
+    const prunedThrough = num(state.prunedThrough);
+    if (prunedThrough > 0 && ts <= prunedThrough) return;
     const id = createHash('sha256').update(JSON.stringify([sessionId, ts, cumulative, delta])).digest('hex');
     if (state.records[id]) return;
     addToViews(ts, model, delta);
@@ -696,7 +711,7 @@ function createCodexMetering(options = {}) {
     let count = Object.keys(DEFAULT_PRICING).length - 1;
     let source = 'builtin';
     try {
-      const c = JSON.parse(fs.readFileSync(PRICING_CACHE_PATH, 'utf8'));
+      const c = readJsonCached(PRICING_CACHE_PATH);
       if (c && c.openaiModels && typeof c.openaiModels === 'object' && Object.keys(c.openaiModels).length) {
         live = true; ts = Number(c.ts) || 0; source = 'models.dev';
         count = Object.keys(c.openaiModels).length;

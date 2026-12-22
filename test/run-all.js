@@ -65,6 +65,7 @@ const TESTS = Object.freeze([
   'quick-view-ui.js',
   'ask-card.js',
   'workflow-main.js',
+  'efficiency-optimizations.js',
 ]);
 
 // Modules resolve ~/.agentpaw from os.homedir() at load time, so every suite

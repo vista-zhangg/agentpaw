@@ -15,7 +15,7 @@ function setup(options = {}) {
   const spawns = [];
   let nextId = 0;
   const monitor = createDesktopPresenceMonitor({
-    platform: 'win32', ownProcessId: 1234, onChange: (state) => changes.push(state),
+    platform: 'win32', ownProcessId: 1234, helperPath: null, onChange: (state) => changes.push(state),
     onForegroundChange: () => foregroundChanges.push(true),
     setTimer(fn, delay) { const id = ++nextId; timers.set(id, { fn, delay }); return id; },
     clearTimer(id) { timers.delete(id); },
@@ -192,6 +192,16 @@ check('script interpolation only permits finite interval and positive process ID
   assert.ok(buildWatcherScript(1, -3).includes('[uint32]0'));
   assert.ok(buildWatcherScript(1, 1).includes('Start-Sleep -Milliseconds 500'));
   assert.ok(buildWatcherScript(1e12, 1).includes('Start-Sleep -Milliseconds 60000'));
+});
+
+check('native win32 helper is preferred over PowerShell when present', () => {
+  const { monitor, spawns } = setup({ helperPath: __filename, intervalMs: 1500 });
+  monitor.start();
+  assert.equal(spawns.length, 1);
+  assert.equal(spawns[0].command, __filename);
+  assert.deepEqual(spawns[0].args, ['presence', '1234', '1500']);
+  assert.equal(spawns[0].options.windowsHide, true);
+  monitor.stop();
 });
 
 console.log(`Desktop presence: ${checks} checks passed.`);

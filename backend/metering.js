@@ -21,7 +21,7 @@ const fsp = fs.promises;
 const os = require('os');
 const path = require('path');
 const { STATE_DIR } = require('./paths');
-const { SAVE_DELAY_MS, createAdaptiveTimer, writeJsonAtomicAsync, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
+const { SAVE_DELAY_MS, createAdaptiveTimer, writeJsonAtomicAsync, readJsonCached, num, dayKey, modelHistory, hourlyHistory } = require('./metering-common');
 const { createMeterQueue } = require('./meter-queue');
 
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects');
@@ -521,7 +521,7 @@ function createMetering(options = {}) {
     let count = Object.keys(DEFAULT_PRICING).length - 1;
     let source = 'builtin';
     try {
-      const c = JSON.parse(fs.readFileSync(pricingPaths.pricingCachePath, 'utf8'));
+      const c = readJsonCached(pricingPaths.pricingCachePath);
       if (c && c.pricing && typeof c.pricing === 'object' && Object.keys(c.pricing).length) {
         live = true; ts = Number(c.ts) || 0; source = 'models.dev';
         // Prefer the exact per-model count (what actually drives billing now).

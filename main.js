@@ -571,6 +571,17 @@ function samplePetPointer() {
   } catch {}
 }
 
+function syncPetPointerTimer(visible) {
+  const shouldRun = Boolean(visible && !desktopLocked && !desktopPaused && !companionQuitting);
+  if (shouldRun && !petPointerTimer) {
+    petPointerTimer = setInterval(samplePetPointer, 125);
+    petPointerTimer.unref();
+  } else if (!shouldRun && petPointerTimer) {
+    clearInterval(petPointerTimer);
+    petPointerTimer = null;
+  }
+}
+
 function applyPetVisibility() {
   if (companionQuitting) return;
   const visible = (!petVisibility || petVisibility.snapshot().visible) && !desktopLocked && !desktopPaused
@@ -583,6 +594,7 @@ function applyPetVisibility() {
       deliverQuotaAlerts(win);
     } else if (!visible && win.isVisible()) win.hide();
   }
+  syncPetPointerTimer(visible);
   publishCompanionState();
   refreshTrayMenu();
 }
@@ -672,8 +684,7 @@ function startCompanionServices() {
     }
   }, 1000);
   companionTimer.unref();
-  petPointerTimer = setInterval(samplePetPointer, 125);
-  petPointerTimer.unref();
+  syncPetPointerTimer((!petVisibility || petVisibility.snapshot().visible) && !desktopLocked && !desktopPaused);
 }
 
 

@@ -90,7 +90,7 @@ function fixture(preferences = {}) {
     i18n: require('../shared/i18n'),
     config, fs: memoryFs, path, IPC, Date: FakeDate,
     restReminders: null, petVisibility: null, desktopPresence: null,
-    companionTimer: null, desktopLocked: false, desktopPaused: false,
+    companionTimer: null, petPointerTimer: null, desktopLocked: false, desktopPaused: false,
     desktopPresenceReady: false, companionQuitting: false,
     mergedWin: null, petWin: null, settingsWin,
     restRuntimePath: 'virtual-state/rest-runtime.json', restRuntimeCache: '',
@@ -112,6 +112,10 @@ function fixture(preferences = {}) {
       const timer = { fn, delay, unref() {} };
       timers.push(timer);
       return timer;
+    },
+    clearInterval(timer) {
+      const idx = timers.indexOf(timer);
+      if (idx !== -1) timers.splice(idx, 1);
     },
     firstAlivePetWin: () => context.mergedWin && !context.mergedWin.isDestroyed() ? context.mergedWin : null,
     primaryPetState: () => context.mergedWin ? pointerState : null,

@@ -10,14 +10,13 @@
 // the Windows desktop shipped by AgentPaw.
 
 const { execFile } = require('child_process');
+const { resolveWinHelperPath } = require('./win-helper');
 
 // Windows: one PowerShell run tries every candidate pid in order and focuses
 // the first one that owns a top-level window. SetForegroundWindow from a
 // background process is throttled by Windows, so we also call
 // SwitchToThisWindow as a fallback (it emulates the Alt-Tab path).
-function activateWinPids(pids) {
-  const list = pids.filter((p) => Number.isInteger(p) && p > 0);
-  if (!list.length) return Promise.resolve(false);
+function activateWinPidsViaPowerShell(list) {
   const script = [
     "Add-Type -Namespace W -Name U -MemberDefinition '",
     '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
@@ -46,6 +45,23 @@ function activateWinPids(pids) {
         const m = /^ok\|(\d+)$/m.exec(String(stdout || ''));
         resolve(!err && m ? parseInt(m[1], 10) : false);
       });
+  });
+}
+
+function activateWinPids(pids, options = {}) {
+  const list = pids.filter((p) => Number.isInteger(p) && p > 0);
+  if (!list.length) return Promise.resolve(false);
+  const helper = resolveWinHelperPath(options);
+  if (!helper) return activateWinPidsViaPowerShell(list);
+  return new Promise((resolve) => {
+    execFile(helper, ['focus', ...list.map(String)], { timeout: 3000, windowsHide: true }, (err, stdout) => {
+      if (err) {
+        activateWinPidsViaPowerShell(list).then(resolve);
+        return;
+      }
+      const m = /^ok\|(\d+)$/m.exec(String(stdout || ''));
+      resolve(m ? parseInt(m[1], 10) : false);
+    });
   });
 }
 

@@ -22,6 +22,7 @@ const RUNTIME_FILES = Object.freeze([
   'backend/transport.js',
   'backend/transcript.js',
   'backend/pidwalk.js',
+  'backend/win-helper.js',
   'backend/emotion.js',
   'backend/notify-policy.js',
   'backend/metering.js',
@@ -121,6 +122,12 @@ function stageHookRuntime(options = {}) {
     const target = path.join(root, ...relative.split('/'));
     if (!fs.existsSync(source)) throw new Error(`hook runtime source missing: ${relative}`);
     if (copyAtomic(source, target)) copied.push(relative);
+  }
+  const helperRelative = 'assets/bin/agentpaw-win-helper.exe';
+  const helperSource = path.join(sourceRoot, ...helperRelative.split('/'));
+  if (fs.existsSync(helperSource)) {
+    const helperTarget = path.join(root, ...helperRelative.split('/'));
+    copyAtomic(helperSource, helperTarget);
   }
 
   const manifest = { schema: 1, executable, runAsNode };

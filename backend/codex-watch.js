@@ -225,7 +225,7 @@ function createCodexWatch(deps) {
   // rollout 永远留在「会话开始日」的目录里——Codex 桌面端一个对话连聊几天，
   // 文件还在 5 天前的目录里被追加（实测踩坑）。只扫今天/昨天永远看不见它，
   // 所以启动第一轮 + 之后每 FULL_SWEEP_TICKS 轮做一次全量兜底。
-  function sweepAllRecent(onFile, maxAgeMs = IDLE_UNTRACK_MS) {
+  function sweepAllRecent(onFile, maxAgeMs = IDLE_UNTRACK_MS, skipUnchanged = false) {
     const out = [];
     const now = Date.now();
     let years;
@@ -247,6 +247,11 @@ function createCodexWatch(deps) {
             const e = statEntry(path.join(sessionsDir, y, m, d, n));
             if (!e) continue;
             if (onFile) onFile(e);
+            if (skipUnchanged && !trackers.has(e.fp)) {
+              const cur = cursors.get(e.fp);
+              const mtimeAge = now - (Number(e.mtimeMs) || 0);
+              if (cur && cur.offset === e.size && (mtimeAge < -5 * 60 * 1000 || mtimeAge > maxAgeMs)) continue;
+            }
             if (isEntryRecent(e, now, maxAgeMs)) out.push(e);
           }
         }
@@ -580,7 +585,7 @@ function createCodexWatch(deps) {
         const rememberAtBoot = !booted
           ? (f) => { if (!cursors.has(f.fp)) cursors.set(f.fp, { offset: f.size, carry: '' }); }
           : null;
-        for (const f of sweepAllRecent(rememberAtBoot)) if (!seen.has(f.fp)) found.push(f);
+        for (const f of sweepAllRecent(rememberAtBoot, IDLE_UNTRACK_MS, booted)) if (!seen.has(f.fp)) found.push(f);
       }
     } catch {
       return;

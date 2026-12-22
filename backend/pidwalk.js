@@ -12,6 +12,8 @@
 // to power "💬 去回复" focus — purely a convenience signal.
 
 const { execFileSync } = require('child_process');
+let resolveWinHelperPath = () => null;
+try { ({ resolveWinHelperPath } = require('./win-helper')); } catch {}
 const fs = require('fs');
 const path = require('path');
 const { statePath } = require('./paths');
@@ -61,7 +63,23 @@ function winCacheWrite(key, result) {
   } catch {}
 }
 
+function parseWalkOutput(out) {
+  return String(out || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+    const [pid, name, ...rest] = line.split('|');
+    return { pid: parseInt(pid, 10), name: String(name || ''), cmd: rest.join('|') };
+  }).filter((e) => Number.isFinite(e.pid));
+}
+
 function winWalkChain(startPid, maxDepth) {
+  const helper = resolveWinHelperPath();
+  if (helper) {
+    try {
+      const out = execFileSync(helper, ['pidwalk', String(startPid), String(maxDepth)],
+        { encoding: 'utf8', timeout: 3000, windowsHide: true });
+      const parsed = parseWalkOutput(out);
+      if (parsed.length) return parsed;
+    } catch {}
+  }
   // $PID is reserved in PowerShell; use $cur. CommandLine goes last because it
   // may itself contain '|'.
   const script = [
@@ -77,10 +95,7 @@ function winWalkChain(startPid, maxDepth) {
   const out = execFileSync('powershell.exe',
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
     { encoding: 'utf8', timeout: 4000, windowsHide: true });
-  return out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
-    const [pid, name, ...rest] = line.split('|');
-    return { pid: parseInt(pid, 10), name: String(name || ''), cmd: rest.join('|') };
-  }).filter((e) => Number.isFinite(e.pid));
+  return parseWalkOutput(out);
 }
 
 function winBase(name) {
