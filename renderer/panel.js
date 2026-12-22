@@ -44,21 +44,23 @@ function durationText(ms) {
   const days = Math.floor(hours / 24), restHours = hours % 24;
   return restHours ? t('quota.durationDaysHours', { days, hours: restHours }) : t('quota.durationDays', { count: days });
 }
+function hasQuotaData(quota) {
+  const card = window.AgentPawQuotaCard;
+  return !!(quota && card && card.windows(quota).some(row => card.remaining(row.window) !== null));
+}
 function renderClaudeQuota(quota) {
   const block = $('claude-quota-block');
-  block.hidden = !quota;
-  if (!quota) return;
+  block.hidden = !hasQuotaData(quota);
+  if (block.hidden) return;
   const card = window.AgentPawQuotaCard;
-  const ready = quota.status === 'ready';
-  $('claude-quota-meta').textContent = ready ? card.meta(quota) : text('在终端运行 claude 并收到回复后更新；Claude 桌面应用与 IDE 插件可能不提供');
-  if (ready) card.render($('claude-quota-rows'), quota);
-  else $('claude-quota-rows').replaceChildren();
+  $('claude-quota-meta').textContent = card.meta(quota);
+  card.render($('claude-quota-rows'), quota);
 }
 function renderQuota(quota) {
+  const block = $('quota-block');
+  block.hidden = !hasQuotaData(quota);
+  if (block.hidden) return;
   const card = window.AgentPawQuotaCard;
-  const ready = quota && quota.status === 'ready';
-  $('quota-block').hidden = !card.windows(quota).some(row => card.remaining(row.window) !== null) && !ready;
-  if ($('quota-block').hidden) return;
   $('quota-meta').textContent = card.meta(quota);
   card.render($('quota-rows'), quota);
 }

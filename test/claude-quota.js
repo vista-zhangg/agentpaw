@@ -184,7 +184,7 @@ async function main() {
     ['Claude Code 额度', 'tray.quotaWindow:5h', 'tray.quotaWindow:7d']);
   assert(/claudeQuota\.record\(report\)\) \{ emitStats\(\); refreshTrayMenu\(\); \}/.test(mainSource), 'new data refreshes the tray');
   const quickView = fs.readFileSync(path.join(root, 'renderer', 'quick-view.js'), 'utf8');
-  assert(quickView.includes('stats.claudeQuota') && quickView.includes('终端 claude 回复后更新'), 'quick view shows a Claude tile');
+  assert(quickView.includes('stats.claudeQuota') && quickView.includes('Claude {0} 额度'), 'quick view renders a Claude tile when quota data is ready');
 
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('Claude Code plan usage: parsing, statusLine install/restore, relay and switch checks passed');

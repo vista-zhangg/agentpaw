@@ -110,6 +110,21 @@ const find = (el, className) => {
   assert.equal(isOpen(), true, 'session tools keep the quick view open');
   assert(!world.calls.some(([name]) => name === 'focusSession'), 'tools never open the session');
 
+  // Empty quota objects (e.g. Codex Free or idle Claude) must not render "--" tiles.
+  push(snapshot([], {
+    codexQuota: { status: 'ready', account: { planType: 'free' }, windows: { fiveHour: null, weekly: null } },
+    claudeQuota: { status: 'idle', windows: {} },
+  }));
+  open(); await flush();
+  assert.equal(elements('qv-today').children.length, 2, 'empty Codex/Claude quotas stay hidden in quick view');
+  push(snapshot([], {
+    codexQuota: { status: 'ready', windows: { fiveHour: { remainingPercent: 80 } } },
+    claudeQuota: { status: 'ready', windows: { weekly: { remainingPercent: 65 } } },
+  }));
+  await flush();
+  assert.equal(elements('qv-today').children.length, 4, 'ready Codex and Claude quotas appear in quick view');
+  close();
+
   // Workflow shortcuts: "peek" toggles, "actions" opens.
   let command;
   window.pet.onWorkflowCommand = handler => { command = handler; };

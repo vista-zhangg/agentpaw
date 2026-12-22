@@ -208,13 +208,19 @@ function renderKpis() {
   const buckets = sel.keys.length > 1 ? Usage.daily(usageData, sel, usageState.source) : [];
   const series = key => buckets.map(day => day.total.known ? key(day.total) : null);
   const days = Math.max(1, sel.keys.length);
+  const activeDays = Math.max(1, sel.recordedDays || days);
+  const partialDays = sel.recordedDays > 0 && sel.recordedDays < days;
+  const cacheDetailNote = row.detailPartial ? tx('（仅含完整明细）') : '';
   const items = [
     { label: 'Token', value: row.known ? fmt(row.tokens) : '—', exact: row.known ? exactNumber(row.tokens) + ' Token' : null,
-      delta: live ? liveDelta('tokens') : delta(a.tokens, b.tokens), fallback: days > 1 && row.known ? tx('日均 {0}', [fmt(row.tokens / days)]) : '', spark: series(r => r.tokens) },
+      delta: live ? liveDelta('tokens') : delta(a.tokens, b.tokens),
+      fallback: days > 1 && row.known ? (partialDays ? tx('活跃日均 {0}', [fmt(row.tokens / activeDays)]) : tx('日均 {0}', [fmt(row.tokens / days)])) : '',
+      fallbackTitle: partialDays ? tx('按 {0} 个活跃日计算（周期 {1} 天）', [activeDays, days]) : '',
+      spark: series(r => r.tokens) },
     { label: tx('估算费用'), value: row.known ? usd(row.cost) : '—', exact: row.known ? '$' + row.cost.toFixed(4) : null,
       delta: live ? liveDelta('cost') : delta(a.cost, b.cost), fallback: row.cost > 0 ? tx('均价 {0}/M', [usd(row.cost / row.tokens * 1e6)]) : '', spark: series(r => r.cost) },
     { label: tx('缓存命中'), value: row.cacheRate == null ? '—' : row.cacheRate.toFixed(1) + '%',
-      exact: row.cacheRate == null ? null : tx('缓存读取 {0} ÷ 输入 {1}', [fmt(row.cacheRead), fmt(row.inputTotal)]),
+      exact: row.cacheRate == null ? null : tx('缓存读取 {0} ÷ 输入 {1}', [fmt(row.detailCacheRead), fmt(row.detailInputTotal)]) + cacheDetailNote,
       delta: rateDelta, fallback: row.cacheRead > 0 ? tx('读取 {0}', [fmt(row.cacheRead)]) : '', spark: series(r => r.cacheRate) },
     { label: tx('请求'), value: row.known ? exactNumber(row.messages) : '—', exact: null,
       delta: delta(a.messages, b.messages), fallback: row.messages > 0 ? tx('每次约 {0}', [fmt(row.tokens / row.messages)]) : '', spark: series(r => r.messages) },
@@ -227,7 +233,10 @@ function renderKpis() {
     if (item.delta) {
       foot.append(el('b', '', item.delta), document.createTextNode(' ' + vs));
       foot.title = compareTitle;
-    } else foot.textContent = item.fallback;
+    } else {
+      foot.textContent = item.fallback;
+      if (item.fallbackTitle) foot.title = item.fallbackTitle;
+    }
     const value = el('div', 'kpi-value', item.value);
     if (item.exact) value.title = item.exact;
     card.append(el('div', 'kpi-label', item.label), value, foot);

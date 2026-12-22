@@ -16,6 +16,7 @@ const baseStats = (overrides = {}) => ({
   today: { tokens: 0, cost: 0 }, sessions: [], actions: [], bg: {}, idleMs: 1000,
   waitingCount: 0, needsinputCount: 0, workingCount: 0, jugglingCount: 0,
   sweepingCount: 0, thinkingCount: 0, loafingCount: 0, errorCount: 0,
+  codexQuota: { status: 'ready', windows: { fiveHour: { remainingPercent: 80 }, weekly: { remainingPercent: 90 } } },
   ...overrides,
 });
 const visible = (world) => !world.elements('rest-reminder').classList.contains('hidden');

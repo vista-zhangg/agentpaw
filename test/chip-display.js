@@ -107,29 +107,71 @@ assert.strictEqual(w.elements('chip-tokens').hidden, false);
 assert.strictEqual(w.elements('chip-cost-sep').hidden, true);
 assert(!w.elements('chip').title.includes('$'));
 w.handlers.stats({ ...stats, codexQuota: { status: 'unavailable' } });
-assert.strictEqual(w.elements('chip-quota').children[0].textContent, '--');
-assert.strictEqual(w.elements('chip-quota').children.length, 1, 'unobserved 5h is not invented on a cold failure');
-assert.strictEqual(w.elements('chip-quota').children[0].dataset.period, '7d');
+assert.strictEqual(w.elements('chip-quota').hidden, true,
+  'unavailable quota must hide the quota badge instead of showing a dead 7d --');
+assert.strictEqual(w.elements('chip-quota').children.length, 0);
+assert.strictEqual(w.elements('chip-cost').hidden, false, 'other visible items remain unaffected');
+assert.strictEqual(w.elements('chip-cost-sep').hidden, false, 'separator stays between status and cost');
+
+w.handlers.stats({
+  ...stats,
+  chipDisplay: { showCat: false, showStatus: false, showQuota: true, showTokens: false, showCost: false },
+  codexQuota: { status: 'unavailable', windows: { fiveHour: null, weekly: null } },
+});
+assert.strictEqual(w.elements('chip-quota').hidden, true,
+  'unavailable quota stays hidden even in quota-only mode');
+assert.strictEqual(w.elements('chip-cost').hidden, false,
+  'quota-only capsule falls back to today cost when quota is unavailable');
+assert.strictEqual(w.elements('chip-cost').textContent, '$0.12');
+assert.strictEqual(w.elements('chip-cost-sep').hidden, true,
+  'fallback cost must not render a leading separator');
+
+w.handlers.stats({
+  ...stats,
+  chipDisplay: { showCat: false, showStatus: false, showQuota: true, showTokens: false, showCost: false },
+  codexQuota: { status: 'ready', windows: { fiveHour: { remainingPercent: 88 }, weekly: { remainingPercent: 91 } } },
+});
+assert.strictEqual(w.elements('chip-quota').hidden, false, 'quota reappears automatically when available');
+assert.strictEqual(w.elements('chip-cost').hidden, true, 'fallback cost hides again once quota recovers');
 
 for (const observedWindows of [['weekly'], ['fiveHour', 'weekly']]) {
   const quota = { status: 'unavailable', windows: { fiveHour: null, weekly: null }, observedWindows };
-  w.handlers.stats({ ...stats, codexQuota: quota });
-  assert.strictEqual(w.elements('chip-quota').children.length, observedWindows.length,
-    'outages retain only this account’s observed windows');
-  assert(w.elements('chip-quota').children.every((badge) => badge.textContent === '--'));
-  w.elements('chip-quota').dispatch('click');
-  assert.strictEqual(w.elements('quota-popover-rows').children.length, observedWindows.length,
-    'popover follows the same window-presence rule as the capsule');
-  w.elements('chip-quota').dispatch('click');
   w.handlers.stats({ ...stats, codexQuota: { ...quota, status: 'ready', windows: {
     fiveHour: null, weekly: { remainingPercent: 80 },
   } } });
+  assert.strictEqual(w.elements('chip-quota').hidden, false);
   assert.strictEqual(w.elements('chip-quota').children.length, observedWindows.length,
-    'a partial recovery does not shrink a previously dual-window capsule');
+    'a partial recovery retains this account’s observed windows');
   assert.strictEqual(w.elements('chip-quota').children.at(-1).textContent, '80%');
+  w.elements('chip-quota').dispatch('click');
+  assert.strictEqual(w.elements('quota-popover').classList.contains('hidden'), false);
+  assert.strictEqual(w.elements('quota-popover-rows').children.length, observedWindows.length,
+    'popover follows the same window-presence rule as the capsule');
   w.handlers.stats({ ...stats, codexQuota: quota });
-  assert.strictEqual(w.elements('chip-quota').children.length, observedWindows.length,
-    'a repeated outage does not change capsule length');
+  assert.strictEqual(w.elements('chip-quota').hidden, true,
+    'a full outage hides the quota block instead of showing -- badges');
+  assert.strictEqual(w.elements('quota-popover').classList.contains('hidden'), true,
+    'an open quota popover closes when quota becomes unavailable');
+}
+
+// Details panel: hide Codex and Claude quota cards when neither has valid remaining windows.
+{
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const panelWorld = loadRenderer(['shared/i18n.js', 'renderer/quota-card.js']);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'panel.js'), 'utf8');
+  const slice = src.slice(src.indexOf('function hasQuotaData'), src.indexOf('/* ---------- 此刻：任务'));
+  const ctx = vm.createContext({ window: panelWorld.window, document: panelWorld.document, $: (id) => panelWorld.elements(id) });
+  vm.runInContext(slice, ctx);
+  ctx.renderQuota({ status: 'ready', account: { planType: 'free' }, windows: { fiveHour: null, weekly: null } });
+  assert.strictEqual(panelWorld.elements('quota-block').hidden, true, 'Free Codex with no window values must hide');
+  ctx.renderClaudeQuota({ status: 'idle', windows: {} });
+  assert.strictEqual(panelWorld.elements('claude-quota-block').hidden, true, 'Idle Claude with no window values must hide');
+  ctx.renderQuota({ status: 'ready', windows: { weekly: { remainingPercent: 80 } } });
+  assert.strictEqual(panelWorld.elements('quota-block').hidden, false, 'Valid Codex quota must show');
+  ctx.renderClaudeQuota({ status: 'ready', windows: { fiveHour: { remainingPercent: 65 } } });
+  assert.strictEqual(panelWorld.elements('claude-quota-block').hidden, false, 'Valid Claude quota must show');
 }
 console.log('chip display checks passed');
 process.exit(0);

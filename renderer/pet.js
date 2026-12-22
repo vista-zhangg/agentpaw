@@ -1162,12 +1162,12 @@ function updateNotepad(s) {
   const acts = actionableItems();
   const pendingCount = Math.max(acts.length, (s.waitingCount || 0) + (s.needsinputCount || 0));
   notepad.classList.toggle('hidden', !pendingCount);
-  npBadge.textContent = pendingCount || '';
+  npBadge.textContent = pendingCount > 99 ? '99+' : (pendingCount ? String(pendingCount) : '');
   notepad.setAttribute('aria-label', window.AgentPawI18n.text("需要你处理 {0} 项", [pendingCount]));
   notepad.title = notepad.getAttribute('aria-label');
   const unseen = unseenDoneSessions(s);
   donePill.hidden = !unseen.size;
-  donePill.textContent = unseen.size ? '✓' + unseen.size : '';
+  donePill.textContent = unseen.size > 99 ? '99+' : (unseen.size ? String(unseen.size) : '');
   donePill.setAttribute('aria-label', window.AgentPawI18n.text("{0} 个会话完成后还没看过", [unseen.size]));
   donePill.title = donePill.getAttribute('aria-label');
   if (actionPopOpen) { renderActionPop(); fitPopup(actionPop); }
@@ -2077,30 +2077,39 @@ function renderContextCapsule(s) {
   const showQuota = display.showQuota !== false;
   const showTokens = display.showTokens === true;
   const showCost = display.showCost === true;
+  const quota = s.codexQuota || {};
+  const quotaEntries = quotaWindowEntries(quota);
+  const quotaAvailable = quotaEntries.some(([key]) => quotaRemainingPercent(quota.windows && quota.windows[key]) !== null);
+  const quotaVisible = showQuota && quotaAvailable;
+  // When quota is the only enabled capsule item and currently unavailable,
+  // fall back to today's API-equivalent cost so the capsule stays useful
+  // instead of showing a dead "--" placeholder or collapsing empty.
+  const costVisible = showCost || (showQuota && !quotaAvailable && !showStatus && !showTokens);
   chipContext.hidden = !showStatus;
   chipTokens.hidden = !showTokens;
-  chipCost.hidden = !showCost;
-  quotaEl.hidden = !showQuota;
-  if (!showQuota && quotaPopoverOpen) closeQuotaPopover();
+  chipCost.hidden = !costVisible;
+  quotaEl.hidden = !quotaVisible;
+  if (!quotaVisible && quotaPopoverOpen) closeQuotaPopover();
   // Separators belong to the item that follows them. This keeps the capsule
   // clean when the user hides the state and/or quota while retaining tokens
   // or cost on their own.
-  document.getElementById('chip-tokens-sep').hidden = !showTokens || !(showStatus || showQuota);
-  document.getElementById('chip-cost-sep').hidden = !showCost || !(showStatus || showQuota || showTokens);
-  const quota = s.codexQuota || {};
+  document.getElementById('chip-tokens-sep').hidden = !showTokens || !(showStatus || quotaVisible);
+  document.getElementById('chip-cost-sep').hidden = !costVisible || !(showStatus || quotaVisible || showTokens);
   quotaEl.innerHTML = '';
-  for (const [key, labelKey] of quotaWindowEntries(quota)) {
-    const label = labelKey === 'quota.fiveHour' ? '5h' : '7d';
-    const w = quota.windows && quota.windows[key];
-    const remaining = quotaRemainingPercent(w);
-    const badge = document.createElement('span');
-    badge.className = 'quota-badge';
-    badge.dataset.level = window.AgentPawQuotaCard ? window.AgentPawQuotaCard.level(quota, key) : quotaLevel(remaining);
-    badge.dataset.period = label;
-    badge.textContent = remaining === null ? '--' : Math.round(remaining) + '%';
-    badge.style.setProperty('--quota-remaining', `${remaining === null ? 0 : remaining}%`);
-    badge.setAttribute('aria-label', window.AgentPawI18n.text("{0} 剩余 {1}", [label, badge.textContent]));
-    quotaEl.appendChild(badge);
+  if (quotaVisible) {
+    for (const [key, labelKey] of quotaEntries) {
+      const label = labelKey === 'quota.fiveHour' ? '5h' : '7d';
+      const w = quota.windows && quota.windows[key];
+      const remaining = quotaRemainingPercent(w);
+      const badge = document.createElement('span');
+      badge.className = 'quota-badge';
+      badge.dataset.level = window.AgentPawQuotaCard ? window.AgentPawQuotaCard.level(quota, key) : quotaLevel(remaining);
+      badge.dataset.period = label;
+      badge.textContent = remaining === null ? '--' : Math.round(remaining) + '%';
+      badge.style.setProperty('--quota-remaining', `${remaining === null ? 0 : remaining}%`);
+      badge.setAttribute('aria-label', window.AgentPawI18n.text("{0} 剩余 {1}", [label, badge.textContent]));
+      quotaEl.appendChild(badge);
+    }
   }
   quotaEl.setAttribute('aria-label', t('quota.open'));
   chip.removeAttribute('title');
@@ -2129,7 +2138,7 @@ function renderContextCapsule(s) {
     cost: Number(s.today && s.today.cost) || 0,
   };
   const detail = [showTokens ? `${compactTokens(usage.tokens)} tokens` : '',
-    showCost ? window.AgentPawI18n.text("API 等价估算 ${0}", [usage.cost.toFixed(2)]) : ''].filter(Boolean).join(' · ');
+    costVisible ? window.AgentPawI18n.text("API 等价估算 ${0}", [usage.cost.toFixed(2)]) : ''].filter(Boolean).join(' · ');
   let label = '';
   let title = '';
   // A done badge is only the primary capsule state when no higher-priority

@@ -109,32 +109,31 @@
     tile(text("今日 Token"), compactTokens(usage.tokens),
       usage.cacheRate == null ? text("{0} 轮对话", [usage.rounds]) : text("缓存命中 {0}%", [usage.cacheRate.toFixed(0)]));
     const quota = stats.codexQuota || {};
-    const entry = quota.status === 'ready' && quotaWindowEntries(quota)[0];
+    const codexEntry = quota.status === 'ready'
+      && quotaWindowEntries(quota).find(([key]) => quotaRemainingPercent(quota.windows && quota.windows[key]) !== null);
     const claude = stats.claudeQuota;
+    const claudeEntry = claude && claude.status === 'ready'
+      && quotaWindowEntries(claude).find(([key]) => quotaRemainingPercent(claude.windows && claude.windows[key]) !== null);
+    const bothQuotas = !!(codexEntry && claudeEntry);
     // Four tiles leave no room for "quota" in the labels.
-    if (entry) {
-      const [key, labelKey] = entry;
+    if (codexEntry) {
+      const [key, labelKey] = codexEntry;
       const remaining = quotaRemainingPercent(quota.windows[key]);
       const forecast = quota.forecast && quota.forecast[key];
       const runsOut = forecast && forecast.status === 'ready' && forecast.exhaustAt;
       const span = labelKey === 'quota.fiveHour' ? '5h' : '7d';
-      tile(claude ? 'Codex ' + span : text("Codex {0} 额度", [span]),
-        remaining == null ? '--' : Math.round(remaining) + '%',
+      tile(bothQuotas ? 'Codex ' + span : text("Codex {0} 额度", [span]),
+        Math.round(remaining) + '%',
         runsOut ? text("约 {0} 用完", [quotaClockText(forecast.exhaustAt)]) : quotaResetShort(quota.windows[key]),
-        !!runsOut || (remaining != null && remaining <= 20));
+        !!runsOut || remaining <= 20);
     }
-    // Claude Code plan usage, only while the user has turned it on.
-    if (claude) {
-      const claudeEntry = claude.status === 'ready' && quotaWindowEntries(claude)[0];
-      if (claudeEntry) {
-        const [key, labelKey] = claudeEntry;
-        const remaining = quotaRemainingPercent(claude.windows[key]);
-        tile('Claude ' + (labelKey === 'quota.fiveHour' ? '5h' : '7d'),
-          remaining == null ? '--' : Math.round(remaining) + '%', quotaResetShort(claude.windows[key]),
-          remaining != null && remaining <= 20);
-      } else {
-        tile('Claude', '--', text("终端 claude 回复后更新"));
-      }
+    if (claudeEntry) {
+      const [key, labelKey] = claudeEntry;
+      const remaining = quotaRemainingPercent(claude.windows[key]);
+      const span = labelKey === 'quota.fiveHour' ? '5h' : '7d';
+      tile(bothQuotas ? 'Claude ' + span : text("Claude {0} 额度", [span]),
+        Math.round(remaining) + '%', quotaResetShort(claude.windows[key]),
+        remaining <= 20);
     }
     box.dataset.count = String(box.children.length);
   }

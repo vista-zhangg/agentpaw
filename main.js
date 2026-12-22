@@ -549,6 +549,7 @@ function raisePetWindow() {
 }
 
 function samplePetPointer() {
+  if (desktopLocked || desktopPaused) return;
   const win = firstAlivePetWin();
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   const st = primaryPetState();
@@ -559,7 +560,14 @@ function samplePetPointer() {
     const x = point.x - bounds.x;
     const y = point.y - bounds.y;
     const inside = x >= 0 && y >= 0 && x < bounds.width && y < bounds.height;
-    if (inside || !st.mouseIgnoring) sendWin(win, IPC.PET_POINTER_CHECK, { x, y });
+    if (!inside && st.mouseIgnoring) {
+      st.lastPointerSample = null;
+      return;
+    }
+    const prev = st.lastPointerSample;
+    if (prev && prev.x === x && prev.y === y && prev.inside === inside && prev.ignoring === !!st.mouseIgnoring) return;
+    st.lastPointerSample = { x, y, inside, ignoring: !!st.mouseIgnoring };
+    sendWin(win, IPC.PET_POINTER_CHECK, { x, y });
   } catch {}
 }
 
@@ -949,7 +957,22 @@ function recordOp(ev) {
   if (recentOps.length > 50) recentOps.length = 50;
 }
 
-function emitStats() {
+let lastPetStatsSig = '';
+let lastPanelStatsSig = '';
+let lastPanelStatsAt = 0;
+
+function statsSignature(stats) {
+  try {
+    return JSON.stringify({
+      ...stats,
+      idleMs: stats.idleMs == null || Number(stats.idleMs) > 6 * 60 * 1000 ? 'sleeping' : 'awake',
+    });
+  } catch {
+    return '';
+  }
+}
+
+function emitStats({ periodic = false } = {}) {
   if (!core) return;
   const snapshot = core.buildSnapshot();
   // 一次性获取 metering 数据，避免多次调用 getStats()
@@ -962,10 +985,23 @@ function emitStats() {
   }
   lastStats = stats;
   if (taskNotifications && !(demoTour && demoTour.active())) taskNotifications.reconcile(lastStats.sessions);
-  for (const st of petStates()) sendWin(st.win, IPC.PET_STATS, lastStats);
+  const sig = statsSignature(lastStats);
+  const hasLive = !!(lastStats.workingCount || lastStats.thinkingCount || lastStats.jugglingCount
+    || lastStats.sweepingCount || lastStats.waitingCount || lastStats.needsinputCount || lastStats.errorCount);
+  if (!periodic || hasLive || !sig || sig !== lastPetStatsSig) {
+    lastPetStatsSig = sig;
+    for (const st of petStates()) sendWin(st.win, IPC.PET_STATS, lastStats);
+  }
   // Historical model matrices belong to the details window. Keep them off
   // the pet's frequent stats channel and skip their projection when closed.
-  if (panelWin && !panelWin.isDestroyed()) sendPanel(IPC.PANEL_STATS, panelStats(lastStats, cachedMeter));
+  if (panelWin && !panelWin.isDestroyed()) {
+    const now = Date.now();
+    if (!periodic || !sig || sig !== lastPanelStatsSig || now - lastPanelStatsAt >= 30000) {
+      lastPanelStatsSig = sig;
+      lastPanelStatsAt = now;
+      sendPanel(IPC.PANEL_STATS, panelStats(lastStats, cachedMeter));
+    }
+  }
 }
 
 function meterHourly() {
@@ -1333,7 +1369,7 @@ function bootBackend() {
   }, 400);
 
   // Periodic refresh so idle→sleeping transitions + cost updates reach the UI.
-  statsTimer = setInterval(emitStats, 4000);
+  statsTimer = setInterval(() => emitStats({ periodic: true }), 4000);
   if (statsTimer.unref) statsTimer.unref();
 }
 

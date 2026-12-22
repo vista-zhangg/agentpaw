@@ -823,17 +823,22 @@ async function main() {
       { sessionId: 'seen', agent: 'codex', project: 'seen', state: 'idle', updatedAt: 9 },
       { sessionId: 'past', agent: 'codex', project: 'fresh', state: 'idle', updatedAt: 1 },
     ] }));
-    check('胶囊绿色 ✓n 只数完成未看的会话', () => {
+    check('胶囊绿色纯数字只数完成未看的会话', () => {
       assert(!w.elements('done-pill').hidden);
-      assert.equal(w.elements('done-pill').textContent, '✓1');
+      assert.equal(w.elements('done-pill').textContent, '1');
     });
     check('新完成的会话排在最近会话前并带标记', () => {
       const first = w.elements('ac-other-list').children[0];
       assert.equal(find(first, 'name').textContent, 'fresh');
       assert(find(first, 'new-dot'));
     });
+    w.handlers.stats(baseStats({ recent: Array.from({ length: 105 }, (_, i) => ({ id: `d${i}`, sessionId: `s${i}`, kind: 'done', read: false })) }));
+    check('未看完成数超过 99 时显示 99+', () => {
+      assert(!w.elements('done-pill').hidden);
+      assert.equal(w.elements('done-pill').textContent, '99+');
+    });
     w.handlers.stats(baseStats({ recent: [{ id: 'a1', sessionId: 'past', kind: 'done', read: true }] }));
-    check('看过后 ✓ 熄灭', () => assert(w.elements('done-pill').hidden));
+    check('看过后绿色徽章熄灭', () => assert(w.elements('done-pill').hidden));
   }
 
   console.log(`\n${failures === 0 ? '✅ RENDERER ALL PASS' : '❌ ' + failures + ' FAILURE(S)'}`);

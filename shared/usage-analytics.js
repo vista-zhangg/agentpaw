@@ -22,10 +22,22 @@
   function sum(rows) {
     const out = Object.fromEntries(fields.map(key => [key, 0]));
     out.known = rows.length > 0;
-    out.detailComplete = rows.length > 0 && rows.every(row => row.detailComplete === true);
-    for (const row of rows) for (const key of fields) out[key] += num(row[key]);
-    out.cacheRate = out.detailComplete && out.inputTotal > 0 ? out.cacheRead / out.inputTotal * 100 : null;
-    out.normalInput = out.detailComplete ? out.inputTotal - out.cacheRead - out.cacheWrite : null;
+    let detailRows = 0, detailInput = 0, detailCacheRead = 0, detailCacheWrite = 0;
+    for (const row of rows) {
+      for (const key of fields) out[key] += num(row[key]);
+      if (row.detailComplete === true) {
+        detailRows++;
+        detailInput += num(row.inputTotal);
+        detailCacheRead += num(row.cacheRead);
+        detailCacheWrite += num(row.cacheWrite);
+      }
+    }
+    out.detailComplete = rows.length > 0 && detailRows === rows.length;
+    out.detailPartial = detailRows > 0 && detailRows < rows.length;
+    out.detailInputTotal = detailInput;
+    out.detailCacheRead = detailCacheRead;
+    out.cacheRate = detailInput > 0 ? detailCacheRead / detailInput * 100 : null;
+    out.normalInput = detailRows > 0 ? Math.max(0, detailInput - detailCacheRead - detailCacheWrite) : null;
     return out;
   }
   function sources(data, source = 'all') {

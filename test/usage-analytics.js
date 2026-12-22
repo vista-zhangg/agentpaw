@@ -59,6 +59,10 @@ assert.equal(A.sum(A.sources(data, 'codex').map(s => s.lifetime)).tokens, 5010);
 const legacy = panelRow('claude', { tokens: 100, cost: 1 });
 assert.equal(legacy.detailComplete, false, 'legacy aggregate-only rows do not imply a zero input/cache rate');
 assert.equal(A.sum([legacy]).cacheRate, null);
+const mixedDetail = A.sum([panelRow('codex', row(100, 80)), legacy]);
+assert.equal(mixedDetail.detailComplete, false);
+assert.equal(mixedDetail.detailPartial, true);
+assert.equal(mixedDetail.cacheRate, 80, 'one legacy row must not wipe out cache rate from complete rows');
 for (const source of ['codex', 'workbuddy']) {
   const normalized = panelRow(source, { input: 100, cachedInput: 60, output: 10, tokens: 110 });
   assert.equal(normalized.inputTotal, 100, source + ' input already includes cache');
