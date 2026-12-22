@@ -3,6 +3,7 @@ node_modules/
 
 # Build artifacts
 dist/
+assets/bin/
 
 # Local runtime state (never lives in the repo, but guard anyway)
 .workmeow/
