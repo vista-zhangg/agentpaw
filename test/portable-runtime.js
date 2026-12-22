@@ -56,7 +56,7 @@ try {
 
   // Load the complete deployed dependency graph through Electron's built-in
   // Node mode. An unknown event exits immediately after all modules load.
-  for (const hookName of ['agentpaw-hook.js', 'workbuddy-hook.js']) {
+  for (const hookName of ['agentpaw-hook.js', 'workbuddy-hook.js', 'antigravity-hook.js']) {
     const hookScript = runtime.runtimeHookPath(hookName, home);
     const probe = spawnSync(electron, [hookScript, 'PortableRuntimeProbe'], {
       cwd: root,

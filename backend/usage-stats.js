@@ -41,7 +41,7 @@ function firstNumber(...values) {
 function normalizeSourceRow(source, row = {}) {
   const input = num(row.input);
   const output = num(row.output);
-  const isSeparateCache = source === 'claude' || source === 'opencode';
+  const isSeparateCache = source === 'claude' || source === 'opencode' || source === 'antigravity';
   const cacheRead = source === 'claude'
     ? num(row.cacheRead)
     : firstNumber(row.cacheRead, row.cachedInput);

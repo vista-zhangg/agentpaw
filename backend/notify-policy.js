@@ -70,6 +70,7 @@ const AGENT_NOTIFY = {
   claude: { types: null, unknown: BLOCKING },
   codex: { types: null, unknown: BLOCKING },
   opencode: { types: null, unknown: BLOCKING },
+  antigravity: { types: null, unknown: BLOCKING },
 };
 
 const FALLBACK_POLICY = { types: null, unknown: BLOCKING };

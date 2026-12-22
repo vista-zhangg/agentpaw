@@ -47,7 +47,7 @@ const BUSY_STATES = new Set(States.BUSY_STATES);
 // happened later, and must not undo it (say, turn a finished session back to
 // working).
 const BACKGROUND_TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
-const WORK_START_EVENTS = new Set(['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStart', 'TaskStarted', 'ElicitationResult']);
+const WORK_START_EVENTS = new Set(['UserPromptSubmit', 'PreInvocation', 'PreToolUse', 'PostToolUse', 'SubagentStart', 'TaskStarted', 'ElicitationResult']);
 
 // Stale-cleanup thresholds (ms). An idle session whose terminal process is still
 // ALIVE stays visible (never auto-slept or removed) — so every open Claude
@@ -478,6 +478,11 @@ function createCore(options = {}) {
         if (s.agentId === 'codex') continue;
         const entries = transcript.readTail(p);
         if (!entries) continue;
+        if (s.agentId === 'antigravity') {
+          const cu = transcript.antigravityContextUsage(entries);
+          if (cu) s.contextUsage = cu;
+          continue;
+        }
         const cu = transcript.contextUsage(entries, s.id);
         if (cu) s.contextUsage = cu;
         if (BUSY_STATES.has(s.state) && transcript.interruptedAfter(entries, s.lastEvent ? s.lastEvent.at : 0)) {

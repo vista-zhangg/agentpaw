@@ -7,9 +7,9 @@ const PREFS_KEY = 'agentpaw.panel.usage.v2';
 let usageData = null, usageSelection = null, previousRange = '7d', rankExpanded = false, chartFocus = -1;
 
 // Series colors follow the entity, never its rank (validated categorical order).
-const SOURCE_COLOR = { codex: '#2a78d6', claude: '#eb6834', workbuddy: '#6250d6', opencode: '#1baf7a' };
+const SOURCE_COLOR = { codex: '#2a78d6', claude: '#eb6834', workbuddy: '#6250d6', opencode: '#1baf7a', antigravity: '#eda100' };
 // Stack and list tools in this order so adjacent colors stay distinguishable.
-const SOURCE_ORDER = ['codex', 'claude', 'workbuddy', 'opencode'];
+const SOURCE_ORDER = ['codex', 'claude', 'workbuddy', 'opencode', 'antigravity'];
 function orderedSources(rows) {
   const rank = id => { const i = SOURCE_ORDER.indexOf(id); return i < 0 ? SOURCE_ORDER.length : i; };
   return [...rows].sort((a, b) => rank(a.id) - rank(b.id));

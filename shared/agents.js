@@ -36,6 +36,11 @@ const AGENTS = {
     label: 'opencode',
     short: 'opencode',
   },
+  antigravity: {
+    id: 'antigravity',          // session agentId stamped by antigravity-hook.js
+    label: 'Antigravity',
+    short: 'Antigravity',
+  },
 };
 
 const SHORT_KEYS = Object.keys(AGENTS);

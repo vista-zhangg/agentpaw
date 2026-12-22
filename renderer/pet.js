@@ -1338,7 +1338,7 @@ function peekAgentLabel(agent) {
       return window.AgentPawAgents.shortLabel(agent);
     }
   } catch {}
-  return ({ claude: 'Claude', codex: 'Codex', workbuddy: 'WorkBuddy', opencode: 'opencode' })[agent] || 'AI';
+  return ({ claude: 'Claude', codex: 'Codex', workbuddy: 'WorkBuddy', opencode: 'opencode', antigravity: 'Antigravity' })[agent] || 'AI';
 }
 
 function peekSessionState(s) {

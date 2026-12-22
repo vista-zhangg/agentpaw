@@ -55,6 +55,7 @@ const quotaForecaster = createQuotaForecaster();
 const codexQuotaTray = require('./backend/codex-quota-tray');
 const { createWorkbuddyMetering } = require('./backend/workbuddy-metering');
 const { createOpenCodeMetering } = require('./backend/opencode-metering');
+const { createAntigravityMetering } = require('./backend/antigravity-metering');
 const { emptyUsage, normalizeSourceRow, mergeUsageRows, mergeDaily } = require('./backend/usage-stats');
 const { buildPanelUsage } = require('./backend/panel-stats');
 const { buildIntegrationHealth } = require('./backend/integration-health');
@@ -128,6 +129,7 @@ let demoTour = null; // 演示一遍：叠加在真实数据上的脚本化任�
 let workbuddyMetering = null; // WorkBuddy 转录 token 台账（只读，从 ~/.workbuddy/projects 扫描）
 let alerts = null;
 let opencodeMetering = null; // opencode 用量台账（只读，tail ~/.agentpaw/opencode-usage.jsonl）
+let antigravityMetering = null; // Antigravity 用量台账（只读，扫描 ~/.gemini/antigravity*/brain）
 let updateService = null;
 let restReminders = null;
 let petVisibility = null;
@@ -781,6 +783,7 @@ function meterInstances() {
     codex: codexMetering,
     workbuddy: workbuddyMetering,
     opencode: opencodeMetering,
+    antigravity: antigravityMetering,
   };
 }
 
@@ -1266,6 +1269,15 @@ function bootBackend() {
       usageFile: env.value('OPENCODE_USAGE') || undefined,
     });
     opencodeMetering.start(30000);
+  }
+
+  // Antigravity 用量台账：只读扫描 ~/.gemini/antigravity*/brain/**/transcript.jsonl。
+  // AGENTPAW_NO_ANTIGRAVITY=1 跳过；AGENTPAW_ANTIGRAVITY_DIR 可指到测试目录。
+  if (!env.flag('NO_ANTIGRAVITY')) {
+    antigravityMetering = createAntigravityMetering({
+      brainDir: env.value('ANTIGRAVITY_DIR') || undefined,
+    });
+    antigravityMetering.start(30000);
   }
 
   // Pricing sync: fetches models.dev's open pricing JSON once on boot + every 24h.
@@ -1997,6 +2009,7 @@ app.on('before-quit', () => {
   try { if (codexMetering) codexMetering.stop(); } catch {}
   try { if (workbuddyMetering) workbuddyMetering.stop(); } catch {}
   try { if (opencodeMetering) opencodeMetering.stop(); } catch {}
+  try { if (antigravityMetering) antigravityMetering.stop(); } catch {}
   try { if (pricingSync) pricingSync.stop(); } catch {}
   try { if (core) core.stopStaleCleanup(); } catch {}
 });

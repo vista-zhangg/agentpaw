@@ -7,13 +7,14 @@ const merged = mergeUsageRows([
   ['claude', { input: 100, output: 10, cacheRead: 50, cacheWrite5m: 20, cacheWrite1h: 10, tokens: 190, msgs: 1 }],
   ['codex', { input: 200, output: 50, cachedInput: 100, tokens: 250, msgs: 2 }],
   ['opencode', { input: 30, output: 5, cachedInput: 10, cacheWrite: 4, tokens: 49, msgs: 1 }],
+  ['antigravity', { input: 40, output: 15, cachedInput: 60, tokens: 115, msgs: 1 }],
 ]);
 
-assert.strictEqual(merged.inputTotal, 424, 'inputTotal includes separate Claude/opencode cache components once');
-assert.strictEqual(merged.cacheRead, 160, 'cache reads are normalized across providers');
+assert.strictEqual(merged.inputTotal, 524, 'inputTotal includes separate Claude/opencode/antigravity cache components once');
+assert.strictEqual(merged.cacheRead, 220, 'cache reads are normalized across providers');
 assert.strictEqual(merged.cacheWrite5m, 24, 'cache writes are normalized across providers');
-assert.strictEqual(merged.tokens, 489, 'provider token totals are not double-counted');
-assert.strictEqual(merged.messages, 4, 'message aliases are kept in sync');
+assert.strictEqual(merged.tokens, 604, 'provider token totals are not double-counted');
+assert.strictEqual(merged.messages, 5, 'message aliases are kept in sync');
 
 const daily = mergeDaily([
   ['claude', { daily: { '2026-08-08': { input: 10, output: 2, cacheRead: 3, tokens: 5, msgs: 1 } } }],

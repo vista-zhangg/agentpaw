@@ -39,15 +39,19 @@ try {
   }
   assert.strictEqual(fs.existsSync(path.join(home, '.config', 'opencode')), false,
     'must not create opencode config for an absent tool');
+  assert.strictEqual(fs.existsSync(path.join(home, '.gemini')), false,
+    'must not create antigravity config for an absent tool');
 
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   fs.mkdirSync(path.join(home, '.config', 'opencode'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
   const second = JSON.parse(runInPortableNode(
     `const h=require(${JSON.stringify(path.join(root, 'backend', 'hooks.js'))});` +
     `process.stdout.write(JSON.stringify(h.install(41330, ${JSON.stringify(token)}).integrations));`
   ));
   assert.strictEqual(second.find((row) => row.id === 'claude').connected, true);
   assert.strictEqual(second.find((row) => row.id === 'opencode').connected, true);
+  assert.strictEqual(second.find((row) => row.id === 'antigravity').connected, true);
   assert.strictEqual(fs.existsSync(path.join(home, '.workbuddy')), false);
 
   const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));

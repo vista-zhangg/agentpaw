@@ -13,6 +13,7 @@ const { createMetering } = require('../backend/metering');
 const { createCodexMetering } = require('../backend/codex-metering');
 const { createWorkbuddyMetering } = require('../backend/workbuddy-metering');
 const { createOpenCodeMetering } = require('../backend/opencode-metering');
+const { createAntigravityMetering } = require('../backend/antigravity-metering');
 
 const { SAVE_DELAY_MS } = require('../backend/metering-common');
 
@@ -37,11 +38,13 @@ function write(file, row) {
   } } });
   const workbuddyRow = () => ({ type: 'assistant', timestamp: stamp, message: { id: `w${++serial}`, model: 'claude-x', usage } });
   const opencodeRow = () => ({ v: 1, ts: Date.now(), session_id: 's', message_id: `o${++serial}`, model: 'gpt-x', cost: 0.01, tokens: { input: 10, output: 5 } });
+  const antigravityRow = () => ({ step_index: ++serial, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: stamp, model: 'gemini-4-neon-medium', input_tokens: 10, cache_read_tokens: 5, output_tokens: 5 });
 
   const claudeFile = path.join(root, 'claude', 'projects', 'p', 't.jsonl');
   const codexFile = path.join(root, 'codex', 'sessions', 'rollout-a.jsonl');
   const workbuddyFile = path.join(root, 'workbuddy', 'projects', 'p', 't.jsonl');
   const opencodeFile = path.join(root, 'opencode', 'usage.jsonl');
+  const antigravityFile = path.join(root, 'antigravity', 'brain', 'conv-1', '.system_generated', 'logs', 'transcript.jsonl');
 
   const meters = [
     { name: 'claude', file: claudeFile, row: claudeRow, stateDir: dirFor('claude'), ledger: 'usage.json',
@@ -52,6 +55,8 @@ function write(file, row) {
       make: (stateDir, saveDelayMs) => createWorkbuddyMetering({ projectsDir: path.dirname(path.dirname(workbuddyFile)), stateDir, saveDelayMs, pricingOverridePath: path.join(stateDir, 'none.json') }) },
     { name: 'opencode', file: opencodeFile, row: opencodeRow, stateDir: dirFor('opencode'), ledger: 'opencode-usage.json',
       make: (stateDir, saveDelayMs) => createOpenCodeMetering({ usageFile: opencodeFile, stateDir, saveDelayMs }) },
+    { name: 'antigravity', file: antigravityFile, row: antigravityRow, stateDir: dirFor('antigravity'), ledger: 'antigravity-usage.json',
+      make: (stateDir, saveDelayMs) => createAntigravityMetering({ brainDir: path.join(root, 'antigravity', 'brain'), stateDir, saveDelayMs, pricingOverridePath: path.join(stateDir, 'none.json') }) },
   ];
   assert(SAVE_DELAY_MS >= 5 * 60 * 1000, 'the shipped delay keeps writes rare');
   for (const meter of meters) {

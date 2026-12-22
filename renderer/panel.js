@@ -98,7 +98,7 @@ const STATE_META = {
 const BUSY = new Set(['working', 'juggling', 'sweeping', 'thinking']);
 const ATTENTION = new Set(['waiting', 'needsinput']);
 
-const AGENT_NAME = { claude: 'Claude', codex: 'Codex', workbuddy: 'WorkBuddy', opencode: 'opencode' };
+const AGENT_NAME = { claude: 'Claude', codex: 'Codex', workbuddy: 'WorkBuddy', opencode: 'opencode', antigravity: 'Antigravity' };
 function agentIcon(agent) {
   const icon = el('span', 'sess-agent');
   icon.innerHTML = window.AgentPawIcons.agent(agent);

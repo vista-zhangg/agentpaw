@@ -12,10 +12,11 @@ const MODES = Object.freeze({
   codex: 'watcher',
   workbuddy: 'hook',
   opencode: 'plugin',
+  antigravity: 'hook',
 });
 
 
-const HOOK_MANAGED = new Set(['claude', 'workbuddy', 'opencode']);
+const HOOK_MANAGED = new Set(['claude', 'workbuddy', 'opencode', 'antigravity']);
 
 function latestEventBySource(snapshot) {
   const latest = {};

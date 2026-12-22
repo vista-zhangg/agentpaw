@@ -16,6 +16,7 @@ const { statePath } = require('./paths');
 const RUNTIME_FILES = Object.freeze([
   'hook/agentpaw-hook.js',
   'hook/workbuddy-hook.js',
+  'hook/antigravity-hook.js',
   'hook/agentpaw-statusline.js',
   'backend/claude-statusline.js',
   'backend/hook-common.js',
@@ -155,6 +156,21 @@ function psQuote(value) {
   return `'${String(value).replace(/'/g, "''")}'`;
 }
 
+function cmdQuote(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+// Antigravity runs hook commands via `cmd /c` on Windows. Prefixing `call`
+// when runAsNode is false prevents cmd.exe from stripping outer quotes when
+// both executable and script paths are quoted.
+function buildCmdHookCommand(script, event, runtime = readHookRuntime()) {
+  if (!runtime) throw new Error('portable hook runtime is not staged');
+  const launch = `${cmdQuote(runtime.executable)} ${cmdQuote(script)} ${event}`;
+  return runtime.runAsNode
+    ? `set "ELECTRON_RUN_AS_NODE=1" && ${launch}`
+    : `call ${launch}`;
+}
+
 function buildHookCommand(script, event, runtime = readHookRuntime()) {
   if (!runtime) throw new Error('portable hook runtime is not staged');
   const launch = `& ${psQuote(runtime.executable)} ${psQuote(script)} ${psQuote(event)}`;
@@ -181,6 +197,7 @@ module.exports = {
   stageHookRuntime,
   readHookRuntime,
   buildHookCommand,
+  buildCmdHookCommand,
   removeHookRuntime,
   statusLineLauncherPath,
   statusLineLauncher,

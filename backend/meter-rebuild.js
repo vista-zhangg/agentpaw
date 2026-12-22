@@ -10,6 +10,7 @@ const { createMetering } = require('./metering');
 const { createCodexMetering } = require('./codex-metering');
 const { createWorkbuddyMetering } = require('./workbuddy-metering');
 const { createOpenCodeMetering } = require('./opencode-metering');
+const { createAntigravityMetering } = require('./antigravity-metering');
 const { createPricingSync } = require('./pricing-sync');
 const { SOURCE_REGISTRY } = require('./source-registry');
 const { STATE_DIR, migrateLegacyState } = require('./paths');
@@ -20,12 +21,14 @@ const STATE_FILES = {
   codex: 'codex-usage.json',
   workbuddy: 'workbuddy-usage.json',
   opencode: 'opencode-usage.json',
+  antigravity: 'antigravity-usage.json',
 };
 const FACTORIES = {
   claude: () => createMetering(),
   codex: () => createCodexMetering(),
   workbuddy: () => createWorkbuddyMetering(),
   opencode: () => createOpenCodeMetering(),
+  antigravity: () => createAntigravityMetering(),
 };
 const SOURCES = SOURCE_REGISTRY.map(({ id, label }) => {
   if (!STATE_FILES[id] || typeof FACTORIES[id] !== 'function') {

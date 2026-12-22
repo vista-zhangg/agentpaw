@@ -8,12 +8,14 @@
 //   • Claude Code  ~/.claude/settings.json     (hooks.js → hookinstall.js)
 //   • WorkBuddy    ~/.workbuddy/settings.json  (workbuddy-hookinstall.js)
 //   • opencode     ~/.config/opencode/plugins/opencode-plugin.js (opencode-install.js)
+//   • Antigravity  ~/.gemini/config/hooks.json (antigravity-hookinstall.js)
 
 const fs = require('fs');
 const path = require('path');
 const cc = require('./hookinstall');
 const workbuddy = require('./workbuddy-hookinstall');
 const opencode = require('./opencode-install');
+const antigravity = require('./antigravity-hookinstall');
 const hookRuntime = require('./hook-runtime');
 const config = require('./config');
 
@@ -22,6 +24,7 @@ const INSTALLERS = [
   cc,
   workbuddy,
   opencode,
+  antigravity,
 ];
 
 function installOne(mod, port, token) {
@@ -43,7 +46,10 @@ function uninstallOne(mod) {
 }
 
 function isDetected(mod) {
-  try { return fs.existsSync(mod.DETECT_PATH || path.dirname(mod.SETTINGS_PATH)); } catch { return false; }
+  try {
+    if (typeof mod.isDetected === 'function') return !!mod.isDetected();
+    return fs.existsSync(mod.DETECT_PATH || path.dirname(mod.SETTINGS_PATH));
+  } catch { return false; }
 }
 
 function integrationStatus(port, token) {

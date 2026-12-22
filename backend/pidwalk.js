@@ -21,7 +21,7 @@ const { statePath } = require('./paths');
 const TERMINALS = new Set([
   'windowsterminal', 'wt', 'cmd', 'powershell', 'pwsh', 'mintty', 'conemu64', 'conemu',
   // editors with integrated terminals
-  'code', 'cursor', 'code-insiders',
+  'code', 'cursor', 'code-insiders', 'antigravity',
 ]);
 const SYSTEM_ROOTS = new Set(['explorer', 'wininit', 'winlogon', 'services']);
 const EDITORS = { code: 'code', cursor: 'cursor', 'code-insiders': 'code' };

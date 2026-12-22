@@ -219,7 +219,55 @@ function promptTitle(prompt) {
   return null;
 }
 
+// Antigravity transcripts write one step JSON object per line with
+// `type: "USER_INPUT" | "PLANNER_RESPONSE"`, `model`, `input_tokens`,
+// `cache_read_tokens`, `output_tokens`, and `content`.
+function antigravityHasHistory(entries) {
+  if (!Array.isArray(entries)) return false;
+  return entries.some((e) => e && (e.type === 'USER_INPUT' || e.type === 'PLANNER_RESPONSE'));
+}
+
+function antigravityLastAssistantText(entries) {
+  if (!Array.isArray(entries)) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (!e || typeof e !== 'object') continue;
+    if (e.type === 'USER_INPUT') break;
+    if (e.type !== 'PLANNER_RESPONSE') continue;
+    const txt = clean(e.content);
+    if (!txt) continue;
+    return txt.length > ASSISTANT_MAX ? txt.slice(0, ASSISTANT_MAX) + '…' : txt;
+  }
+  return null;
+}
+
+function antigravityLatestModel(entries) {
+  if (!Array.isArray(entries)) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (e && e.type === 'PLANNER_RESPONSE' && typeof e.model === 'string' && e.model.trim()) {
+      return e.model.trim();
+    }
+  }
+  return null;
+}
+
+function antigravityContextUsage(entries) {
+  if (!Array.isArray(entries)) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (!e || e.type !== 'PLANNER_RESPONSE') continue;
+    const used = (Number(e.input_tokens) || 0) + (Number(e.cache_read_tokens) || 0) + (Number(e.cache_write_tokens) || 0);
+    if (used <= 0) continue;
+    const model = String(e.model || '').toLowerCase();
+    const limit = model.includes('gemini') ? CLAUDE_1M : contextLimit(model, used);
+    return { used, limit, percent: Math.max(0, Math.min(100, Math.round((used / limit) * 100))), source: 'antigravity' };
+  }
+  return null;
+}
+
 module.exports = {
   readTail, lastAssistantText, contextUsage, contextLimit,
   apiError, apiErrorAfter, sessionTitle, promptTitle, clean, hasHistory, interruptedAfter,
+  antigravityHasHistory, antigravityLastAssistantText, antigravityLatestModel, antigravityContextUsage,
 };

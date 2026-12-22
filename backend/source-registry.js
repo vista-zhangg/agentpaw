@@ -10,6 +10,7 @@ const SOURCE_REGISTRY = Object.freeze([
   Object.freeze({ id: 'codex', label: 'Codex' }),
   Object.freeze({ id: 'workbuddy', label: 'WorkBuddy' }),
   Object.freeze({ id: 'opencode', label: 'opencode' }),
+  Object.freeze({ id: 'antigravity', label: 'Antigravity' }),
 ]);
 
 const SOURCE_IDS = Object.freeze(SOURCE_REGISTRY.map(({ id }) => id));
