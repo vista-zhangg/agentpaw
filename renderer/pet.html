@@ -106,12 +106,14 @@
 
         <!-- 常驻今日用量条；额度区域是唯一的订阅详情入口，默认不弹系统 tooltip -->
         <div id="chip" class="chip" aria-live="polite" aria-label="AgentPaw status" data-l10n-aria-label="AgentPaw状态">
+          <!-- 藏起伙伴且没开状态文字时，由它显示状态点与并行数 -->
+          <span id="chip-lead" class="chip-lead" hidden></span>
           <span id="chip-context" class="chip-context" data-l10n="🐾 待命">🐾 Standing by</span>
           <span id="chip-quota" class="chip-quota" role="button" tabindex="0" aria-controls="quota-popover" aria-expanded="false" aria-label="View quota reset times" data-l10n-aria-label="查看订阅额度刷新时间" hidden></span>
-          <span id="chip-tokens-sep" class="chip-sep">·</span>
-          <span id="chip-tokens" class="chip-tokens">0 tokens</span>
-          <span id="chip-cost-sep" class="chip-sep">·</span>
-          <span id="chip-cost" class="chip-cost">$0.000</span>
+          <span id="chip-cost-sep" class="chip-sep" aria-hidden="true"></span>
+          <span id="chip-cost" class="chip-cost">$0.00</span>
+          <span id="chip-tokens-sep" class="chip-sep" aria-hidden="true"></span>
+          <span id="chip-tokens" class="chip-tokens"><span id="chip-tokens-value">0</span><span class="chip-unit">tok</span></span>
           <button id="rest-pending" class="rest-pending" type="button" hidden data-l10n="♡ 休息一下">♡ Take a break</button>
           <!-- 需要你处理的数量：只在有事项时出现，点开快速视图。 -->
           <div id="notepad" class="notepad hidden" role="button" tabindex="0" aria-label="Quick view" data-l10n-aria-label="快速视图">

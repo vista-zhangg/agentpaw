@@ -1,42 +1,85 @@
-/* Original capsule appearance, shared by the live pet and settings preview. */
+/* Capsule appearance, shared by the live pet and the settings preview. Dark by
+   default; follows Windows when the system uses the light app theme. */
 .chip {
-  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  --chip-ink: #fff;
+  --chip-sub: rgba(255, 255, 255, .68);
+  --chip-line: rgba(255, 255, 255, .18);
+  --chip-edge: rgba(255, 255, 255, .14);
+  --chip-fill: rgba(255, 255, 255, .08);
+  --chip-dot: #8d919c;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 12px;
   font-weight: 400;
-  line-height: normal;
-  -webkit-font-smoothing: auto;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   /* The capsule is part of the resting frame, never a flex-space to reclaim
      when a stale popup leaves the stage temporarily over-constrained. */
   flex: 0 0 auto;
-  min-height: 21px;
+  min-height: 28px;
   margin-top: 2px;
-  padding: 4px 12px;
-  background: rgba(61, 42, 32, 0.82);
-  color: #ffe9dc;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  border-radius: 11px;
+  padding: 0 12px;
+  background: rgba(27, 28, 33, .94);
+  color: var(--chip-ink);
+  /* Inset only: the capsule touches the window edge, where an outer shadow
+     would be cut off. */
+  box-shadow: inset 0 0 0 1px var(--chip-edge);
+  border-radius: 14px;
   display: flex;
-  gap: 5px;
+  gap: 9px;
   align-items: center;
   white-space: nowrap;
   -webkit-app-region: no-drag;
   cursor: default;
-  opacity: 0.9;
-  transition: opacity 0.25s ease;
   width: max-content;
   max-width: none;
   overflow: visible;
 }
-#stage:hover .chip { opacity: 1; }
 .chip [hidden] { display: none !important; }
+
+/* Status: the colour carries the state, the text stays short. */
+.chip-context, .chip-lead {
+  flex: 0 0 auto;
+  min-width: max-content;
+  max-width: none;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.chip-context::before, .chip-lead::before {
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--chip-dot);
+}
+.chip[data-context^="active"] { --chip-dot: #4a9eff; }
+.chip[data-context="active-thinking"] { --chip-dot: #a58bf0; }
+.chip[data-context="waiting"], .chip[data-context="needsinput"] { --chip-dot: #ffb020; --chip-edge: #ffb020; }
+.chip[data-context="error"] { --chip-dot: #ff5a52; --chip-edge: #ff5a52; }
+.chip[data-context="done"] { --chip-dot: #34c759; }
+.chip[data-context="purr"] { --chip-edge: #ffd066; }
+.chip[data-context="purr"] .chip-context::before { display: none; }
+
+/* Cost leads, tokens support. */
+.chip-tokens, .chip-cost {
+  /* The resting BrowserWindow is measured from this intrinsic width. Keep
+     amount/token details intact instead of shrinking them into an ellipsis. */
+  flex: 0 0 auto;
+  min-width: max-content;
+  overflow: visible;
+  text-overflow: clip;
+}
+.chip-cost { font-size: 14px; font-weight: 600; }
+.chip-tokens { color: var(--chip-sub); font-weight: 500; }
+.chip-unit { margin-left: 3px; font-size: 11px; font-weight: 400; }
+.chip-sep { flex: 0 0 auto; width: 1px; height: 12px; background: var(--chip-line); }
+
 .chip-quota {
   display: flex; gap: 5px; flex: 0 0 auto; cursor: pointer; border-radius: 8px;
-  padding: 2px; margin: -2px; transition: background 0.15s ease;
+  padding: 2px; margin: -2px; transition: background .15s ease;
 }
-.chip-quota:hover { background: rgba(255, 255, 255, 0.09); }
-.chip-quota:focus-visible { outline: 2px solid rgba(255, 233, 220, 0.9); outline-offset: 2px; }
+.chip-quota:hover { background: var(--chip-fill); }
+.chip-quota:focus-visible { outline: 2px solid var(--chip-ink); outline-offset: 2px; }
 .quota-badge {
-  --quota-accent: #bce8d3;
+  --quota-accent: #8fdcb8;
   position: relative;
   display: inline-flex;
   justify-content: space-between;
@@ -45,19 +88,16 @@
   width: 62px;
   padding: 3px 6px 5px;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.09);
   border-radius: 6px;
-  background: rgba(255,255,255,.055);
+  background: var(--chip-fill);
   color: var(--quota-accent);
-  font-family: 'Segoe UI', sans-serif;
   font-size: 11px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   line-height: 1;
 }
 .quota-badge::before {
   content: attr(data-period);
-  color: #dfd3cb;
+  color: var(--chip-sub);
   font-size: 9px;
   font-weight: 500;
 }
@@ -69,60 +109,23 @@
   bottom: 1px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--quota-accent) var(--quota-remaining, 0%), rgba(255,255,255,.12) var(--quota-remaining, 0%));
-  opacity: .7;
+  background: linear-gradient(to right, var(--quota-accent) var(--quota-remaining, 0%), var(--chip-line) var(--quota-remaining, 0%));
 }
-.quota-badge[data-level="amber"] { --quota-accent: #ffce83; background: rgba(255,176,32,.09); }
-.quota-badge[data-level="red"] { --quota-accent: #ffaba3; background: rgba(255,90,82,.12); }
-.quota-badge[data-level="unknown"] { --quota-accent: #c9beb8; }
+.quota-badge[data-level="amber"] { --quota-accent: #ffce83; }
+.quota-badge[data-level="red"] { --quota-accent: #ffaba3; }
+.quota-badge[data-level="unknown"] { --quota-accent: var(--chip-sub); }
 .quota-badge[data-level="unknown"]::after { opacity: .3; }
-.chip-context {
-  /* The situation label is the primary signal. The frame grows with the
-     capsule, so it no longer needs to yield to a fixed viewport width. */
-  flex: 0 0 auto;
-  min-width: max-content;
-  max-width: none;
-  overflow: visible;
-  font-weight: 700;
+
+@media (prefers-color-scheme: light) {
+  .chip {
+    --chip-ink: #1d1e22;
+    --chip-sub: #5f626b;
+    --chip-line: rgba(20, 24, 40, .16);
+    --chip-edge: rgba(20, 24, 40, .18);
+    --chip-fill: rgba(20, 24, 40, .06);
+    background: rgba(255, 255, 255, .97);
+  }
+  .quota-badge { --quota-accent: #1c7a50; }
+  .quota-badge[data-level="amber"] { --quota-accent: #8f5a00; }
+  .quota-badge[data-level="red"] { --quota-accent: #c2372d; }
 }
-.chip-tokens, .chip-cost {
-  font-size: 11px;
-  line-height: 1;
-  /* The resting BrowserWindow is measured from this intrinsic width. Keep
-     amount/token details intact instead of shrinking them into an ellipsis. */
-  flex: 0 0 auto;
-  min-width: max-content;
-  overflow: visible;
-  text-overflow: clip;
-}
-.chip[data-context="waiting"],
-.chip[data-context="needsinput"] {
-  box-shadow: 0 0 0 2px rgba(255, 176, 32, 0.28), 0 4px 12px rgba(120, 60, 35, 0.28);
-}
-.chip[data-context="error"] {
-  box-shadow: 0 0 0 2px rgba(255, 90, 82, 0.3), 0 4px 12px rgba(120, 60, 35, 0.28);
-}
-.chip[data-context="purr"] {
-  color: #ffe9b5;
-  box-shadow: 0 0 0 2px rgba(255, 208, 102, 0.35), 0 4px 14px rgba(120, 60, 35, 0.3);
-}
-/* Status dot: the colour carries the state, the text stays short. */
-.chip-context::before {
-  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
-  vertical-align: 1px; background: #c9beb8;
-}
-.chip[data-context^="active"] .chip-context::before { background: #7cc4ff; }
-.chip[data-context="active-thinking"] .chip-context::before { background: #b8a6ff; }
-.chip[data-context="waiting"] .chip-context::before,
-.chip[data-context="needsinput"] .chip-context::before { background: #ff9a6b; }
-.chip[data-context="error"] .chip-context::before { background: #ff7a70; }
-.chip[data-context="done"] .chip-context::before { background: #7cd6a0; }
-.chip[data-context="purr"] .chip-context::before { display: none; }
-.chip-sep {
-  flex: 0 0 auto;
-  color: rgba(255, 233, 220, 0.5);
-  font-size: 10px;
-  line-height: 1;
-}
-.preview-stage:hover .chip { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .chip { animation: none; transition: none; } }

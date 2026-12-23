@@ -117,6 +117,32 @@ assert.strictEqual(w.elements('chip-quota').children.length, 0);
 assert.strictEqual(w.elements('chip-cost').hidden, false, 'other visible items remain unaffected');
 assert.strictEqual(w.elements('chip-cost-sep').hidden, false, 'separator stays between status and cost');
 
+// Tokens and cost only, companion and status text off.
+const usageOnly = { showCat: false, showStatus: false, showQuota: false, showTokens: true, showCost: true };
+const usageStats = (tokens, cost, extra = {}) => ({ ...stats, today: { tokens, cost }, chipDisplay: usageOnly, ...extra });
+for (const [tokens, cost, tokenText, costText] of [
+  [118435224, 57.268, '118M', '$57.27'], [1286400, 8.426, '1.29M', '$8.43'], [12860000, 99.996, '12.9M', '$100'],
+  [999600, 314.79, '1.00M', '$315'], [999, 1234.5, '999', '$1,235'], [9996, 0, '10.0k', '$0.00'], [0, 0, '0', '$0.00'],
+]) {
+  w.handlers.stats(usageStats(tokens, cost));
+  assert.strictEqual(w.elements('chip-tokens-value').textContent, tokenText);
+  assert.strictEqual(w.elements('chip-cost').textContent, costText);
+}
+assert.strictEqual(w.elements('chip-lead').hidden, false, 'the status dot moves into the capsule');
+assert.strictEqual(w.elements('chip-lead').textContent, '');
+assert.strictEqual(w.elements('chip-cost-sep').hidden, true, 'the dot needs no separator');
+assert.strictEqual(w.elements('chip-tokens-sep').hidden, false);
+w.handlers.stats(usageStats(5000, 1, { sessions: [{ state: 'working', createdAt: 1 }, { state: 'thinking', createdAt: 2 }] }));
+assert.strictEqual(w.elements('chip-lead').textContent, '2', 'parallel work shows its count');
+w.handlers.stats(usageStats(5000, 1, { sessions: [{ state: 'waiting', createdAt: 1 }] }));
+assert.strictEqual(w.elements('chip-lead').textContent, '需要你');
+assert.strictEqual(w.elements('chip-tokens').hidden, true, 'attention replaces the secondary number');
+assert.strictEqual(w.elements('chip-cost-sep').hidden, false);
+w.handlers.stats(usageStats(5000, 1, { sessions: [{ state: 'waiting', createdAt: 1 }], chipDisplay: { ...usageOnly, showCost: false } }));
+assert.strictEqual(w.elements('chip-tokens').hidden, false, 'the only number stays visible');
+w.handlers.stats(usageStats(5000, 1, { chipDisplay: { ...usageOnly, showCat: true } }));
+assert.strictEqual(w.elements('chip-lead').hidden, true, 'the companion keeps its own dots');
+
 w.handlers.stats({
   ...stats,
   chipDisplay: { showCat: false, showStatus: false, showQuota: true, showTokens: false, showCost: false },

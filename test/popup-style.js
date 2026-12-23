@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const css = read('renderer/pet.css');
 const popovers = read('renderer/popovers.css');
+const capsule = read('renderer/capsule.css');
 const js = read('renderer/pet.js');
 const html = read('renderer/pet.html');
 const main = read('main.js');
@@ -38,7 +39,7 @@ assert(!/id="peek"|\.peek\b|openPeek|closePeek/.test(html + css + js), 'the reti
 assert(/\.sess \.name\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s.test(popovers), 'long session titles must stay inside their row');
 assert(/\.sess \.op\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s.test(popovers), 'session details must stay inside their row');
 assert(/\.bubble\.hidden\s*\{[\s\S]*?display:\s*none;/.test(css), 'hidden completion bubbles must leave the flex layout');
-assert(/\.chip\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?min-height:\s*21px;/.test(css), 'resting capsule must keep its full height');
+assert(/\.chip\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?min-height:\s*28px;/.test(capsule), 'resting capsule must keep its full height');
 assert(/function handleCatClick\(\) \{[\s\S]*?openActionPop\(\);\r?\n\}/.test(js), 'a short cat click always opens the quick view');
 assert(/const HIT_SEL = '[^']*#action-pop/.test(js), 'the quick view must participate in transparent-window hit testing');
 assert(/if \(!g\.moved && Math\.abs\(dx\) \+ Math\.abs\(dy\) > 4\) g\.moved = true/.test(js), 'drag threshold must remain ahead of click dispatch');
@@ -65,8 +66,8 @@ assert(/type: 'checkbox', checked: config\.get\(\)\.privacyMode === true/.test(p
   'pet menu must show privacy as a checked switch');
 assert(!/app\.quit/.test(petMenuSource), 'pet menu must leave whole-app quit in the tray');
 assert(/\.sessions\s*\{[\s\S]*?min-width:\s*120px;/.test(css), 'session dots must retain a centred minimum width');
-assert(/#stage\.cat-hidden #compact-row \.sessions\s*\{[\s\S]*?min-width:\s*0;/.test(css),
-  'compact session dots must shrink to their intrinsic width beside the capsule');
+assert(/#stage\.cat-hidden #compact-row \.sessions\s*\{\s*display:\s*none;/.test(css),
+  'the capsule carries the status dot when the companion is hidden');
 assert(/#stage\.edge-(?:left|right) \.chip[\s\S]*?justify-content:\s*center/.test(css), 'edge token chip must stay centred under the cat');
 // 单宠时代（2026-08-07 起）：不再有 per-tool 名牌，agent-tag 样式必须整体移除
 assert(!/agent-tag/.test(css), 'per-tool agent tag styles must be gone (single unified pet)');

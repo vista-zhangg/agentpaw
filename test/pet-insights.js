@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
 const petHtml = fs.readFileSync(path.join(root, 'renderer', 'pet.html'), 'utf8');
 const petJs = fs.readFileSync(path.join(root, 'renderer', 'pet.js'), 'utf8');
 const petCss = fs.readFileSync(path.join(root, 'renderer', 'pet.css'), 'utf8');
+const capsuleCss = fs.readFileSync(path.join(root, 'renderer', 'capsule.css'), 'utf8');
 
 const base = (over = {}) => ({
   today: { tokens: 0, cost: 0, messages: 0 },
@@ -102,9 +103,9 @@ assert(/function triggerPurrPayday\(\)/.test(petJs), 'purr payday trigger must r
 assert(/purr-payday-day/.test(petJs), 'purr payday must deduplicate its daily headline locally');
 assert(/const HIT_SEL = '#cat,#stage\.cat-hidden #chip,/.test(petJs),
   'the hidden-cat capsule must remain a native hit target for drag and interaction');
-assert(/\.chip-context\s*\{[\s\S]*?flex:\s*0 0 auto;/.test(petCss),
+assert(/\.chip-context, \.chip-lead\s*\{[\s\S]*?flex:\s*0 0 auto;/.test(capsuleCss),
   'primary situation label must not shrink before token/cost details');
-assert(/\.chip\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?min-height:\s*21px;/.test(petCss),
+assert(/\.chip\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?min-height:\s*28px;/.test(capsuleCss),
   'the whole capsule must keep a stable height when the stage is over-constrained');
 assert(/\.bubble\.hidden\s*\{[\s\S]*?display:\s*none;/.test(petCss),
   'a hidden long bubble must not remain in the flex layout after popup collapse');
@@ -112,7 +113,7 @@ assert(/\.sessions\s*\{[\s\S]*?flex:\s*0 0 auto;/.test(petCss),
   'session dots must not be compressed with the capsule');
 assert(/#cat\s*\{[\s\S]*?flex:\s*0 0 auto;/.test(petCss),
   'the cat frame must not be compressed with the capsule');
-assert(/\.chip-tokens, \.chip-cost\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?overflow:\s*visible;/.test(petCss),
+assert(/\.chip-tokens, \.chip-cost\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?overflow:\s*visible;/.test(capsuleCss),
   'token/cost details must retain their intrinsic width');
 assert(/function fitRestingFrame\(/.test(petJs) && /fitRestingFrame\(\);/.test(petJs),
   'resting capsule width must be measured and applied dynamically');

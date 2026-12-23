@@ -107,10 +107,8 @@ button:disabled { opacity: .5; }
 .preview-stage { min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 3px 0 5px; }
 #preview-cat { width: 72px; height: 72px; object-fit: contain; }
 .preview-compact { display: flex; align-items: center; gap: 7px; max-width: 100%; }
-.preview-dot { width: 7px; height: 7px; border-radius: 50%; background: #3b92f0; box-shadow: 0 0 0 3px #3b92f01a; }
 .preview-chip { pointer-events: none; }
-.preview-stage .chip, .preview-stage .chip-tokens, .preview-stage .chip-cost,
-.preview-stage .chip-sep, .preview-stage .quota-badge, .preview-stage .quota-badge::before { font-size: 12px; }
+.preview-stage .chip-unit, .preview-stage .quota-badge, .preview-stage .quota-badge::before { font-size: 12px; }
 .preview-stage .quota-badge { width: 68px; }
 .preview-empty { margin-top: 8px; text-align: center; color: var(--ui-secondary); font-size: 12px; }
 #chip-display-section .setting-card { padding-block: 10px; border-radius: 0; box-shadow: none; }

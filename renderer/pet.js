@@ -380,6 +380,8 @@ const bubble = document.getElementById('bubble');
 const bubbleText = document.getElementById('bubble-text');
 const chipCost = document.getElementById('chip-cost');
 const chipTokens = document.getElementById('chip-tokens');
+const chipTokensValue = document.getElementById('chip-tokens-value');
+const chipLead = document.getElementById('chip-lead');
 const chipContext = document.getElementById('chip-context');
 const chip = document.getElementById('chip');
 const compactRow = document.getElementById('compact-row');
@@ -1472,7 +1474,14 @@ function positionProp() {
   if (!insideViewport(left)) {
     left = preferRight ? petLeft - size - gap : petRight + gap;
   }
-  const top = Math.max(4, Math.min(viewportH - size - 4, petTop + petRect.height * 0.18));
+  let wantedTop = petTop + petRect.height * 0.18;
+  // A wide capsule fills its frame: with no room on either side, float the
+  // prop over the capsule's free edge instead of covering its numbers.
+  if (!catVisible && !insideViewport(left)) {
+    left = petLeft + gap;
+    wantedTop = stage.classList.contains('edge-below') ? petTop + petRect.height + gap : petTop - size - gap;
+  }
+  const top = Math.max(4, Math.min(viewportH - size - 4, wantedTop));
   propEl.style.left = Math.round(Math.max(4, Math.min(viewportW - size - 4, left))) + 'px';
   propEl.style.top = Math.round(top) + 'px';
   propEl.style.right = 'auto';
@@ -1802,6 +1811,24 @@ function compactTokens(value) {
   return String(Math.round(n));
 }
 
+// The capsule refreshes all day: three significant digits keep it from
+// twitching on every update, and cents stop mattering past $100.
+function capsuleTokens(value) {
+  let n = Math.max(0, Number(value) || 0);
+  if (n < 999.5) return String(Math.round(n));
+  let unit = '';
+  for (const next of ['k', 'M', 'B']) {
+    if (n < 999.5) break;
+    n /= 1000;
+    unit = next;
+  }
+  return n.toFixed(n < 9.995 ? 2 : n < 99.95 ? 1 : 0) + unit;
+}
+function capsuleCost(value) {
+  const n = Math.max(0, Number(value) || 0);
+  return '$' + (n < 99.995 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US'));
+}
+
 const petInsights = window.AgentPawPetInsights;
 function capsuleElapsed(ms) {
   const value = Math.max(0, Number(ms) || 0);
@@ -2108,8 +2135,9 @@ function renderContextCapsule(s) {
   // Separators belong to the item that follows them. This keeps the capsule
   // clean when the user hides the state and/or quota while retaining tokens
   // or cost on their own.
-  document.getElementById('chip-tokens-sep').hidden = !showTokens || !(showStatus || quotaVisible);
-  document.getElementById('chip-cost-sep').hidden = !costVisible || !(showStatus || quotaVisible || showTokens);
+  document.getElementById('chip-cost-sep').hidden = !costVisible || !(showStatus || quotaVisible);
+  document.getElementById('chip-tokens-sep').hidden = !showTokens || !(showStatus || quotaVisible || costVisible);
+  chipLead.hidden = true;
   quotaEl.innerHTML = '';
   if (quotaVisible) {
     for (const [key, labelKey] of quotaEntries) {
@@ -2138,8 +2166,8 @@ function renderContextCapsule(s) {
   if (purrVisible) {
     const purr = purrPaydaySummary;
     updateCapsuleState('purr', t('purr.title'));
-    chipTokens.textContent = `${compactTokens(purr.tokens)} tokens`;
-    chipCost.textContent = '$' + (Number(purr.cost) || 0).toFixed(2);
+    chipTokensValue.textContent = capsuleTokens(purr.tokens);
+    chipCost.textContent = capsuleCost(purr.cost);
     chip.setAttribute('aria-label', purr.copy || t('purr.ariaLabel'));
     fitRestingFrame();
     return;
@@ -2152,8 +2180,8 @@ function renderContextCapsule(s) {
     tokens: Number(s.today && s.today.tokens) || 0,
     cost: Number(s.today && s.today.cost) || 0,
   };
-  const detail = [showTokens ? `${compactTokens(usage.tokens)} tokens` : '',
-    costVisible ? window.AgentPawI18n.text("API 等价估算 ${0}", [usage.cost.toFixed(2)]) : ''].filter(Boolean).join(' · ');
+  const detail = [showTokens ? `${capsuleTokens(usage.tokens)} tokens` : '',
+    costVisible ? window.AgentPawI18n.text("API 等价估算 ${0}", [capsuleCost(usage.cost).slice(1)]) : ''].filter(Boolean).join(' · ');
   let label = '';
   let title = '';
   // A done badge is only the primary capsule state when no higher-priority
@@ -2190,6 +2218,18 @@ function renderContextCapsule(s) {
     title = window.AgentPawI18n.text("当前没有活动任务");
   }
 
+  // Without the companion and the status text, a dot still tells the state;
+  // words appear only when something needs the user.
+  if (!showCat && !showStatus) {
+    const attention = info.kind === 'waiting' || info.kind === 'needsinput' || info.kind === 'error';
+    chipLead.hidden = false;
+    chipLead.textContent = attention ? label : (info.kind === 'active' && info.activeCount > 1 ? String(info.activeCount) : '');
+    if (attention) {
+      if (costVisible) chipTokens.hidden = document.getElementById('chip-tokens-sep').hidden = true;
+      document.getElementById(costVisible ? 'chip-cost-sep' : 'chip-tokens-sep').hidden = !(costVisible || showTokens);
+    }
+  }
+
   if (s.privacyMode) {
     label = `🔒 ${label}`;
     title = `${t('privacy.enabled')} · ${title}`;
@@ -2199,8 +2239,8 @@ function renderContextCapsule(s) {
     ? 'done'
     : (info.kind === 'active' ? `active-${info.state}` : info.kind);
   updateCapsuleState(capsuleState, label);
-  chipTokens.textContent = compactTokens(usage.tokens) + ' tokens';
-  chipCost.textContent = '$' + usage.cost.toFixed(2);
+  chipTokensValue.textContent = capsuleTokens(usage.tokens);
+  chipCost.textContent = capsuleCost(usage.cost);
   chip.setAttribute('aria-label', `${title}${detail ? window.AgentPawI18n.text(" · 今日 {0}", [detail]) : ''}`);
   fitRestingFrame();
 }

@@ -459,6 +459,25 @@ app.whenReady().then(async()=>{
     await pet.webContents.executeJavaScript(`document.getElementById('chip-quota').click()`);
     pet.webContents.send('pet:stats',{...stats,chipDisplay:{...defaults,showCat:false,showTokens:true}});
     await capture(pet,'pet-compact');
+    // The usage-only capsule in both system themes and every status.
+    const { nativeTheme } = require('electron');
+    const previousTheme = nativeTheme.themeSource;
+    const usageOnly = {...defaults,showCat:false,showStatus:false,showQuota:false,showTokens:true,showCost:true};
+    const quiet = {...stats,sessions:[],recent:[],actions:[],waitingCount:0,needsinputCount:0,errorCount:0,workingCount:0,thinkingCount:0,jugglingCount:0,sweepingCount:0,loafingCount:0,chipDisplay:usageOnly};
+    for (const theme of ['dark','light']) {
+      nativeTheme.themeSource = theme;
+      for (const [name, extra] of Object.entries({
+        idle:{}, active:{workingCount:2}, waiting:{waitingCount:1},
+        done:{recent:[{kind:'done',sessionId:'preview-done',read:false}]},
+        full:{workingCount:2,chipDisplay:{...defaults,showCat:false,showTokens:true}},
+      })) {
+        pet.webContents.send('pet:stats',{...quiet,...extra});
+        await capture(pet,`capsule-${theme}-${name}`);
+      }
+    }
+    nativeTheme.themeSource = previousTheme;
+    pet.webContents.send('pet:stats',{...stats,chipDisplay:{...defaults,showCat:false,showTokens:true}});
+    await new Promise(resolve=>setTimeout(resolve,100));
     // Exercise the actual CSS at the minimum frame size: shrinking the window
     // alone cannot remove the gap left by the old absolute top position.
     pet.setSize(520,340);

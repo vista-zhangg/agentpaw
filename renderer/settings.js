@@ -184,9 +184,9 @@ initializeChipDisplay();
 function renderChipPreview(value) {
   const fields = { showCat: 'cat', showStatus: 'status', showQuota: 'quota', showTokens: 'tokens', showCost: 'cost' };
   for (const [key, name] of Object.entries(fields)) $('preview-' + name).hidden = value[key] !== true;
-  $('preview-dot').hidden = value.showCat === true;
-  $('preview-tokens-sep').hidden = !value.showTokens || !(value.showStatus || value.showQuota);
-  $('preview-cost-sep').hidden = !value.showCost || !(value.showStatus || value.showQuota || value.showTokens);
+  $('preview-dot').hidden = value.showCat === true || value.showStatus === true;
+  $('preview-tokens-sep').hidden = !value.showTokens || !(value.showStatus || value.showQuota || value.showCost);
+  $('preview-cost-sep').hidden = !value.showCost || !(value.showStatus || value.showQuota);
   $('preview-empty').hidden = !!(value.showStatus || value.showQuota || value.showTokens || value.showCost);
 }
 
