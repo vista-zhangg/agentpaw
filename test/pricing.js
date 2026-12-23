@@ -156,5 +156,25 @@ check('缓存价按 Anthropic 标准比率兜底', () => {
   assert.strictEqual(other['glm-5'].cachedInput, 1); // models.dev 无 cache_read → 回落 input（无折扣）
 });
 
+console.log('[P6] 同一型号多家报价');
+const offer = (cost) => ({ name: 'x', modalities: { output: ['text'] }, cost });
+const pick = (id, providers) => _extractOtherModels(Object.fromEntries(
+  Object.entries(providers).map(([name, cost]) => [name, { models: { [id]: offer(cost) } }])))[id];
+check('漏写 cache_read 的转售商排在最后，也不能盖掉原厂缓存价', () => {
+  const row = pick('gemini-4-neon', {
+    reseller: { input: 3.3, output: 16.5, cache_read: 0.165 },
+    google: { input: 3, output: 15, cache_read: 0.15 },
+    last: { input: 3, output: 15 },
+  });
+  assert.deepStrictEqual([row.input, row.output, row.cachedInput, row.cacheRead], [3, 15, 0.15, 0.15]);
+});
+check('原厂没写缓存价时，借用同价报价', () => {
+  assert.strictEqual(pick('glm-9', { zai: { input: 1, output: 3 }, a: { input: 1, output: 3, cache_read: 0.2 }, b: { input: 2, output: 6, cache_read: 0.4 } }).cachedInput, 0.2);
+});
+check('没有原厂时取最多家一致的报价', () => {
+  const row = pick('llama-9', { a: { input: 5, output: 9, cache_read: 1 }, b: { input: 1, output: 2, cache_read: 0.1 }, c: { input: 1, output: 2, cache_read: 0.1 }, d: { input: 1, output: 2 } });
+  assert.deepStrictEqual([row.input, row.cachedInput], [1, 0.1]);
+});
+
 console.log(failures === 0 ? '\n✅ PRICING ALL PASS' : '\n❌ ' + failures + ' FAILURE(S)');
 process.exit(failures ? 1 : 0);

@@ -259,9 +259,59 @@ function extractOpenAIModels(table) {
 // 遍历除 anthropic/openai 外的所有 provider，用家族前缀过滤主流对话模型。
 // 跳过 cost=0 的开源权重模型（自部署成本，非 API 价——GLM/Kimi 开源版在 models.dev
 // 上是 $0，但它们的 API 调用其实收费）。
+//
+// 同一型号会被许多转售商重复列出，价格与字段完整度都不同。选价顺序：
+//   1. 原厂 provider；2. 有 cache_read 的报价里最多家一致的；3. 其余里最多家一致的。
+// 选中的报价没写 cache_read 时，借用同 input/output 价的其他报价；仍没有才按
+// input 计（无折扣），不能让一家漏写的转售商把缓存读取抬成全价。
+const FIRST_PARTY = [
+  [/^gemini-/, ['google', 'google-vertex']],
+  [/^glm-/, ['zai', 'zhipuai']],
+  [/^(kimi-|moonshot)/, ['moonshotai', 'moonshotai-cn']],
+  [/^deepseek/, ['deepseek']],
+  [/^(qwen|qwq)/, ['alibaba', 'alibaba-cn']],
+  [/^minimax/, ['minimax', 'minimax-cn']],
+  [/^grok-/, ['xai']],
+  [/^(mistral-|codestral-|pixtral-)/, ['mistral']],
+  [/^mimo-/, ['xiaomi']],
+];
+
+// 最多家一致的报价；同票取先出现的。
+function mostCommon(rows) {
+  const tally = new Map();
+  for (const row of rows) {
+    const key = [row.input, row.output, row.cacheRead].join('|');
+    const seen = tally.get(key);
+    if (seen) seen.count += 1;
+    else tally.set(key, { row, count: 1 });
+  }
+  let best = null;
+  for (const entry of tally.values()) if (!best || entry.count > best.count) best = entry;
+  return best && best.row;
+}
+
+function pickOtherModel(id, rows) {
+  const family = FIRST_PARTY.find(([pattern]) => pattern.test(id));
+  const official = (family ? family[1] : [])
+    .map((provider) => rows.find((row) => row.provider === provider)).find(Boolean);
+  const withCache = rows.filter((row) => row.cacheRead != null);
+  const chosen = official || mostCommon(withCache) || mostCommon(rows);
+  let cachedInput = chosen.cacheRead;
+  if (cachedInput == null) {
+    const peer = mostCommon(withCache.filter((row) => row.input === chosen.input && row.output === chosen.output));
+    cachedInput = peer ? peer.cacheRead : chosen.input;
+  }
+  const { input, output, cacheWrite, contextWindow } = chosen;
+  return {
+    input, output, cachedInput, cacheRead: cachedInput,
+    cacheWrite5m: cacheWrite != null ? cacheWrite : (input != null ? r(input * 1.25) : null),
+    contextWindow,
+  };
+}
+
 function extractOtherModels(table) {
-  const out = {};
-  if (!table || typeof table !== 'object') return out;
+  const offers = new Map();
+  if (!table || typeof table !== 'object') return {};
   const SKIP = new Set(['anthropic', 'openai']);
   const FAMILY = /^(glm-|doubao|kimi-|moonshot|deepseek|qwen|qwq|minimax|hunyuan|ernie|abab|gemini-|grok-|mistral-|codestral-|pixtral-|nova-|llama-|llama3|mimo-|longcat-)/i;
   for (const [providerId, provider] of Object.entries(table)) {
@@ -279,17 +329,14 @@ function extractOtherModels(table) {
       const input = r(cost.input);
       const output = r(cost.output);
       if (!hasPrice(input, output)) continue;
-      let cachedInput = r(cost.cache_read);
-      if (cachedInput == null) cachedInput = input;
-      const cacheWrite5m = r(cost.cache_write);
-      out[id] = {
-        input, output, cachedInput, cacheRead: cachedInput,
-        cacheWrite5m: cacheWrite5m != null ? cacheWrite5m : (input != null ? r(input * 1.25) : null),
-        contextWindow: ctxOf(model),
-      };
+      if (!offers.has(id)) offers.set(id, []);
+      offers.get(id).push({
+        provider: providerId, input, output,
+        cacheRead: r(cost.cache_read), cacheWrite: r(cost.cache_write), contextWindow: ctxOf(model),
+      });
     }
   }
-  return out;
+  return Object.fromEntries([...offers].map(([id, rows]) => [id, pickOtherModel(id, rows)]));
 }
 
 function createPricingSync(options = {}) {
